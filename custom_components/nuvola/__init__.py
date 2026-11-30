@@ -4,9 +4,9 @@ from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
-from .api import NuvolaApi
+from .api import NuvolaApi, NuvolaApiError, NuvolaAuthError, NuvolaInvalidCredentials
 from .const import (
     CONF_PASSWORD,
     CONF_STUDENT_ID,
@@ -46,7 +46,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.data[CONF_USERNAME],
         entry.data[CONF_PASSWORD],
     )
-    students = await api.get_students()
+    try:
+        students = await api.get_students()
+    except NuvolaInvalidCredentials as err:
+        await api.close()
+        raise ConfigEntryAuthFailed(str(err)) from err
+    except (NuvolaAuthError, NuvolaApiError) as err:
+        await api.close()
+        raise ConfigEntryNotReady(str(err)) from err
 
     configured_ids = entry.data.get(CONF_STUDENT_IDS)
     if not configured_ids:

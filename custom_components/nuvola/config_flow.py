@@ -118,6 +118,43 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders={"max_students": str(MAX_STUDENTS)},
         )
 
+    async def async_step_reauth(self, entry_data):
+        """Nuvola ha rifiutato la password salvata (scaduta o cambiata)."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input=None):
+        entry = self._get_reauth_entry()
+        username = entry.data[CONF_USERNAME]
+        errors: dict[str, str] = {}
+        placeholders = {"username": username, "detail": ""}
+
+        if user_input:
+            api = NuvolaApi(self.hass, username, user_input[CONF_PASSWORD])
+            try:
+                await api.login()
+            except NuvolaInvalidCredentials:
+                errors["base"] = "invalid_auth"
+            except NuvolaAuthError as err:
+                errors["base"] = "login_failed"
+                placeholders["detail"] = str(err)
+            except NuvolaApiError:
+                errors["base"] = "cannot_connect"
+            except Exception:
+                errors["base"] = "unknown"
+            else:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                )
+            finally:
+                await api.close()
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): vol.All(str, vol.Length(min=1))}),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
     def _student_options(self) -> list[dict[str, str]]:
         return [
             {"value": str(student["id"]), "label": self._student_name(student)}

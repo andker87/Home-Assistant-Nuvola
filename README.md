@@ -104,6 +104,7 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
 - 👨‍👩‍👧‍👦 **Fino a 5 figli** con un solo account, ognuno con il suo dispositivo
 - 🔐 **Doppio metodo di accesso**: login "da app" con rinnovo automatico, e login web come riserva
 - 🔄 Aggiornamento ogni **10 minuti**, oppure subito con il servizio `nuvola.refresh`
+- 🔑 **Password scaduta?** Home Assistant ti chiede quella nuova, senza rimuovere l'integrazione
 
 ### Le entità di ogni figlio
 
@@ -242,8 +243,10 @@ funzionare lo stesso: non è garantito, ma vale la pena provare.
 
 <br>
 
-Nuvola chiede periodicamente di **cambiare la password**. Entra sul sito, cambiala, poi rimuovi e
-riaggiungi l'integrazione con la nuova password.
+Nuvola chiede periodicamente di **cambiare la password**. Quando la password salvata non viene più
+accettata, l'integrazione smette di ritentare e Home Assistant mostra l'avviso
+**"Riautenticazione richiesta"** in **Impostazioni**. Cambia la password sul sito di Nuvola, poi
+clicca sull'avviso e inserisci quella nuova: l'integrazione riparte da sola, senza rimuoverla.
 
 </details>
 
@@ -299,8 +302,6 @@ minorenni**: oscurali prima di condividere screenshot o log.
 
 ### In arrivo
 
-- 🔑 **Password scaduta**: un avviso in Home Assistant per reinserirla, senza rimuovere
-  l'integrazione
 - 🎨 **Icona e identità** tutte nuove
 
 ### In programma
