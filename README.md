@@ -9,14 +9,14 @@
 
 Nuvola per Home Assistant collega il **registro elettronico Nuvola** a Home Assistant e porta
 compiti, voti, assenze, avvisi e pagamenti di **ogni figlio** direttamente sulla tua dashboard:
-su un tablet in cucina, su uno smart mirror in corridoio o in una notifica sul telefono.
+da consultare sul telefono, sul tablet o sulla TV di casa, oppure in una notifica.
 
 <!-- Screenshot della dashboard: da aggiungere -->
 
 ## 📖 Indice
 
-- [Serviva davvero? ✅ Sì.](#-serviva-davvero--sì)
-- [Perché questa integrazione](#-perché-questa-integrazione)
+- [Com'è nata l'idea](#-comè-nata-lidea)
+- [Perché questa integrazione (e un grazie)](#-perché-questa-integrazione-e-un-grazie)
 - [La storia sincera del progetto](#-la-storia-sincera-del-progetto)
 - [Funzioni](#-funzioni)
 - [Installazione](#-installazione)
@@ -28,7 +28,7 @@ su un tablet in cucina, su uno smart mirror in corridoio o in una notifica sul t
 
 ---
 
-## ❓ Serviva davvero? ✅ Sì.
+## 🎒 Com'è nata l'idea
 
 Ho due figli alle elementari. La scuola usa **Nuvola** per tutto: comunicazioni, voti e
 soprattutto **compiti**.
@@ -43,25 +43,32 @@ Ogni sera la scena era la stessa:
 
 Tutto questo, tutti i giorni, per sapere una cosa sola: **cosa c'è da fare per domani?**
 
-A casa ho già Home Assistant e uno smart mirror. Mi sembrava assurdo che proprio l'informazione
-che serve ogni sera fosse chiusa dentro un portale, dietro un login e un menu a tendina.
+A casa ho già Home Assistant, con una dashboard in stile smart mirror che consulto da cellulari,
+tablet e TV. Mi sembrava assurdo che proprio l'informazione che serve ogni sera fosse chiusa
+dentro un portale, dietro un login e un menu a tendina.
 
-Così l'ho portata **sullo specchio**.
+Così l'ho portata **sui display di casa**: sempre lì, a colpo d'occhio, senza login e senza
+cambiare figlio.
 
 ---
 
-## 🔍 Perché questa integrazione
+## 🔍 Perché questa integrazione (e un grazie)
 
 Non sono stato il primo a pensarci. Prima di partire ho trovato altri progetti della community
-che leggono Nuvola, ognuno con un pezzo utile:
+che leggono Nuvola, ognuno con un pezzo prezioso. Questo progetto esiste grazie a loro:
 
-- un'integrazione per Home Assistant già funzionante, con sensori e calendario
-- un client che documenta l'accesso "da app", con il rinnovo automatico del token
-- un'integrazione con l'accesso per gli account SPID/CIE e le bacheche della scuola
+- 🙏 **[ha-nuvola-madisoft](https://github.com/Manu-Nat/ha-nuvola-madisoft)** di
+  **Manu-Nat**: l'integrazione da cui è partito tutto. Sensori, calendario, gestione di più
+  figli e login web vengono da qui.
+- 🙏 **[nuvolaMadisoftAPI](https://github.com/Gianlu1107/nuvolaMadisoftAPI)** di
+  **Gianluca Morello**: la documentazione delle API di Nuvola e dell'accesso "da app" con il
+  rinnovo automatico del token.
+- 🙏 **[ha-nuvola](https://github.com/damjj/ha-nuvola)** di **damjj**: l'idea dell'accesso per
+  gli account SPID/CIE e delle bacheche digitali della scuola.
 
 Nessuno però li metteva insieme. Questo progetto parte da lì: **raccogliere il meglio** di quello
-che esisteva, renderlo **affidabile** con test e controlli automatici, e farlo crescere. I
-progetti da cui attinge sono citati in [NOTICE.md](NOTICE.md).
+che esisteva, renderlo **affidabile** con test e controlli automatici, e farlo crescere.
+Tutti e tre i progetti sono distribuiti con licenza MIT.
 
 ---
 
@@ -303,7 +310,7 @@ minorenni**: oscurali prima di condividere screenshot o log.
 ### Più avanti
 
 - 🌍 Traduzione in inglese
-- 🃏 Una card dedicata ai compiti, pensata per tablet e smart mirror
+- 🃏 Una card dedicata ai compiti, pensata per tablet, telefoni e TV
 
 ---
 
@@ -342,5 +349,4 @@ python3.13 -m venv .venv
 ---
 
 > ⚠️ Integrazione **non ufficiale**, non affiliata né approvata da Madisoft S.p.A. "Nuvola" è un
-> prodotto di Madisoft. Distribuita con licenza [MIT](LICENSE); i progetti da cui attinge sono
-> citati in [NOTICE.md](NOTICE.md).
+> prodotto di Madisoft. Distribuita con licenza [MIT](LICENSE).
