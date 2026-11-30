@@ -96,7 +96,7 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
   docente
 - 🔔 **"Compiti presenti oggi"**: un interruttore acceso o spento, comodo per le automazioni
 - 🗓 **Calendario "Scadenze e compiti"**: ogni compito diventa un evento
-- 📝 **Voti**: media e ultimo voto ricevuto
+- 📝 **Voti**: ultimo voto (anche i giudizi della primaria) e media, dove i voti sono numerici
 - 🚸 **Assenze, ritardi e uscite anticipate**, con le assenze da giustificare
 - 🗒 **Note** dei docenti e **notifiche non lette**
 - 📣 **Eventi e avvisi** della classe
@@ -109,15 +109,17 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
 
 | Entità | Cosa mostra |
 |---|---|
-| 📚 **Compiti oggi** | Numero di compiti con consegna oggi |
-| 📚 **Compiti prossimi giorni** | Compiti dei prossimi 14 giorni; l'elenco completo è nell'attributo `elenco` |
+| 📚 **Compiti oggi** | Numero di compiti con consegna oggi; l'elenco è nell'attributo `elenco` |
+| 📚 **Compiti prossimi giorni** | Compiti dei prossimi 14 giorni; nell'attributo `elenco` ognuno ha data di consegna, materia, testo, docente, data di assegnazione e numero di allegati |
 | 🔔 **Compiti presenti oggi** | Acceso se oggi c'è almeno un compito |
-| 🗓 **Scadenze e compiti** | Calendario con un evento per ogni compito |
-| 📝 **Media**, **Ultimo voto**, **Numero voti** | Media (per materia nel periodo in corso, quando disponibile), ultimo voto e voti registrati |
+| 🗓 **Scadenze e compiti** | Calendario con un evento di tutto il giorno per ogni compito, nel giorno di consegna |
+| 📝 **Ultimo voto**, **Numero voti** | Ultimo voto con materia e tipo, e voti registrati |
+| 📝 **Media** | Media dei voti che fanno media; non c'è alla primaria, dove i voti sono giudizi |
 | 🚸 **Assenze**, **Assenze non giustificate**, **Ritardi**, **Uscite anticipate** | Conteggi registrati su Nuvola |
 | 🗒 **Note**, **Notifiche non lette** | Note dei docenti e comunicazioni da leggere |
 | 📣 **Eventi** | Eventi della classe e dello studente |
 | 💶 **Pagamenti da pagare** | Quanti sono, totale da pagare e prossima scadenza |
+| 🩺 **Ultimo aggiornamento** | Quando sono stati letti i dati l'ultima volta (diagnostica) |
 
 ---
 
@@ -246,11 +248,12 @@ riaggiungi l'integrazione con la nuova password.
 </details>
 
 <details>
-<summary><b>"Media" e "Ultimo voto" sono <code>unknown</code>.</b></summary>
+<summary><b>Non vedo il sensore "Media", oppure è <code>unknown</code>.</b></summary>
 
 <br>
 
-È normale all'inizio di un periodo, finché non ci sono voti.
+Alla scuola primaria i voti sono giudizi ("Intermedio", "Avanzato"…) e non fanno media: il
+sensore non viene creato. Negli altri casi è `unknown` finché non ci sono voti.
 
 </details>
 

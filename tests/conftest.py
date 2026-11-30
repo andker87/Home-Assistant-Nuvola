@@ -36,21 +36,72 @@ def auto_enable_custom_integrations(enable_custom_integrations):
     return
 
 
+def _hw(materia: str, testo: list[str], docente: str, allegati: int = 0) -> dict[str, Any]:
+    """Compito nella forma reale di /compito/elenco/{data}."""
+    return {
+        "materia": materia,
+        "descrizioneCompito": testo,
+        "docente": docente,
+        "nomeArgomento": None,
+        "idArgomento": None,
+        "dataAssegnazione": "2026-11-28T00:00:00+01:00",
+        "dataConsegna": "2026-12-01T00:00:00+01:00",
+        "allegati": [{"nome": f"file{i}.pdf"} for i in range(allegati)],
+        "classe": "3A",
+        "classeId": 7,
+    }
+
+
 def homework_for(student_id: int, day: str) -> list[dict[str, Any]]:
     """Compiti finti: Marco ne ha due oggi e uno domani, Giulia uno domani."""
     data = {
         (101, TODAY_DDMMYYYY): [
-            {"materia": "Matematica", "descrizione": "Pag. 12 es. 1-5", "docente": "Bianchi"},
-            {"materia": "Italiano", "descrizione": "Leggere il cap. 3", "docente": "Verdi"},
+            _hw("Matematica", ["Pag. 12 es. 1-5", "Ripassare le tabelline"], "Bianchi", 1),
+            _hw("Italiano", ["Leggere il cap. 3"], "Verdi"),
         ],
         (101, TOMORROW_DDMMYYYY): [
-            {"materia": "Inglese", "descrizione": "Imparare i colori", "docente": "Neri"},
+            _hw("Inglese", ["Imparare i colori"], "Neri"),
         ],
         (102, TOMORROW_DDMMYYYY): [
-            {"materia": "Storia", "descrizione": "Ripassare i Romani", "docente": "Gialli"},
+            _hw("Storia", ["Ripassare i Romani"], "Gialli"),
         ],
     }
     return data.get((student_id, day), [])
+
+
+def _vote(materia, valutazione, numero, data, fa_media=True, tipo="ORALE"):
+    """Voto nella forma reale di /voti."""
+    return {
+        "data": data,
+        "docente": "Bianchi",
+        "tipologia": tipo,
+        "valutazione": valutazione,
+        "valutazioneMatematica": numero,
+        "faMedia": fa_media,
+        "peso": "100%",
+        "descrizione": f"Verifica di {materia.lower()}",
+        "nomeMateria": materia,
+        "idMateria": 1,
+    }
+
+
+def votes_for(student_id: int) -> list[dict[str, Any]]:
+    """Marco: voti numerici. Giulia (primaria): giudizi che non fanno media.
+
+    Come l'API reale, i voti arrivano dal più recente.
+    """
+    if student_id == 101:
+        return [
+            _vote("Italiano", "7½", "7.5", "2026-11-25"),
+            _vote("Storia", "9", "9", "2026-11-25", tipo="SCRITTO"),
+            _vote("Matematica", "8", "8", "2026-11-20", tipo="SCRITTO"),
+            {**_vote("Scienze", "6", "6", "2026-11-10"), "visibile": False},
+        ]
+    return [
+        _vote("GEOGRAFIA", "Intermedio", "0", "2026-11-16", fa_media=False),
+        _vote("MATEMATICA", "Intermedio", "0", "2026-11-16", fa_media=False),
+        _vote("ITALIANO", "Avanzato", "0", "2026-11-02", fa_media=False),
+    ]
 
 
 def make_api_mock() -> MagicMock:
@@ -65,13 +116,7 @@ def make_api_mock() -> MagicMock:
             {"id": 2, "descrizione": "Secondo quadrimestre", "corrente": False},
         ]
     )
-    api.get_votes = AsyncMock(
-        return_value=[
-            {"valore": "8", "data": "2026-11-20", "materia": "Matematica"},
-            {"valore": "7½", "data": "2026-11-25", "materia": "Italiano"},
-            {"valore": "6", "data": "2026-11-10", "visibile": False},
-        ]
-    )
+    api.get_votes = AsyncMock(side_effect=votes_for)
     api.get_subject_votes = AsyncMock(
         return_value=[{"materia": "Matematica", "media": "8,0"}, {"media": "7"}]
     )

@@ -137,9 +137,7 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             for student in self._students
             if int(student.get("id", -1)) in student_ids
         ]
-        if len(names) == 1:
-            return f"Nuvola - {names[0]}"
-        return f"Nuvola - {len(names)} studenti"
+        return "Nuvola - " + ", ".join(names)
 
     @staticmethod
     @callback

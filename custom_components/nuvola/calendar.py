@@ -1,97 +1,53 @@
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
-from typing import Any
+from datetime import date, datetime, timedelta
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
-from .coordinator import NuvolaCoordinator
+from .entity import NuvolaEntity
 
 
-def _parse_date(value: Any) -> date | None:
-    if not value:
-        return None
-
-    text = str(value)
-    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%Y-%m-%dT%H:%M:%S"):
-        try:
-            return datetime.strptime(text[:19], fmt).date()
-        except ValueError:
-            continue
-
-    return None
+def _description(item: dict) -> str:
+    parts = [item.get("descrizione") or ""]
+    if item.get("docente"):
+        parts.append(f"Docente: {item['docente']}")
+    if item.get("assegnato_il"):
+        assigned = date.fromisoformat(item["assegnato_il"])
+        parts.append(f"Assegnato il {assigned:%d/%m/%Y}")
+    if item.get("allegati"):
+        parts.append(f"Allegati: {item['allegati']} (vedi Nuvola)")
+    return "\n\n".join(part for part in parts if part)
 
 
-class NuvolaCalendar(
-    CoordinatorEntity[NuvolaCoordinator],
-    CalendarEntity,
-):
-    _attr_has_entity_name = True
+class NuvolaCalendar(NuvolaEntity, CalendarEntity):
+    """Un evento di tutto il giorno per ogni compito, nel giorno di consegna."""
+
     _attr_name = "Scadenze e compiti"
     _attr_icon = "mdi:calendar-school"
 
-    def __init__(self, coordinator: NuvolaCoordinator) -> None:
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{coordinator.student_id}_calendar"
-
-        student = coordinator.data["student"]
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, str(coordinator.student_id))},
-            "name": f"Nuvola - {student.get('nomeCompleto', 'Studente')}",
-            "manufacturer": "Madisoft",
-            "model": "Registro elettronico",
-        }
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "calendar")
 
     def _build_events(self) -> list[CalendarEvent]:
-        events: list[CalendarEvent] = []
-        local_timezone = dt_util.now().tzinfo
-
-        for item in self.coordinator.data.get("homework", []):
-            day = _parse_date(item.get("_date") or item.get("dataConsegna"))
-            if day is None:
-                continue
-
-            start = datetime.combine(
-                day,
-                time(hour=8),
-                tzinfo=local_timezone,
+        events = [
+            CalendarEvent(
+                summary=f"Compiti: {item.get('materia') or 'materia non indicata'}",
+                start=(day := date.fromisoformat(item["data"])),
+                end=day + timedelta(days=1),
+                description=_description(item),
             )
-            end = start + timedelta(minutes=30)
-
-            description = item.get("descrizione", "")
-            if isinstance(description, list):
-                description = "\n".join(str(value) for value in description)
-
-            subject = item.get("materia") or "Compito"
-            teacher = item.get("docente")
-
-            events.append(
-                CalendarEvent(
-                    summary=str(subject),
-                    start=start,
-                    end=end,
-                    description=str(description),
-                    location=str(teacher) if teacher else None,
-                )
-            )
-
-        events.sort(key=lambda event: event.start)
+            for item in self.coordinator.data.get("homework", [])
+        ]
+        events.sort(key=lambda event: (event.start, event.summary))
         return events
 
     @property
     def event(self) -> CalendarEvent | None:
-        """Return the current or next upcoming homework event."""
-        now = dt_util.now()
-
-        for event in self._build_events():
-            if event.end > now:
-                return event
-
-        return None
+        """Il prossimo compito (o quello di oggi)."""
+        today = dt_util.now().date()
+        return next((e for e in self._build_events() if e.end > today), None)
 
     async def async_get_events(
         self,
@@ -99,22 +55,14 @@ class NuvolaCalendar(
         start_date: datetime,
         end_date: datetime,
     ) -> list[CalendarEvent]:
-        """Return homework events within the requested time range."""
-        events = []
-
-        for event in self._build_events():
-            # Calendar ranges use an exclusive end bound.
-            if event.end <= start_date or event.start >= end_date:
-                continue
-            events.append(event)
-
-        return events
+        start = dt_util.as_local(start_date).date()
+        end = dt_util.as_local(end_date)
+        # La fine dell'intervallo è esclusiva.
+        last = end.date() if end.time() > datetime.min.time() else end.date() - timedelta(days=1)
+        return [e for e in self._build_events() if e.end > start and e.start <= last]
 
 
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry,
-    async_add_entities,
-) -> None:
-    coordinators = entry.runtime_data.coordinators
-    async_add_entities([NuvolaCalendar(coordinator) for coordinator in coordinators.values()])
+async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
+    async_add_entities(
+        NuvolaCalendar(coordinator) for coordinator in entry.runtime_data.coordinators.values()
+    )

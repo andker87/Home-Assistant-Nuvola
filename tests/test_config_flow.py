@@ -48,7 +48,7 @@ async def test_two_students_asks_which(hass: HomeAssistant, mock_api):
         result["flow_id"], {CONF_STUDENT_IDS: ["101", "102"]}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Nuvola - 2 studenti"
+    assert result["title"] == "Nuvola - Marco Rossi, Giulia Rossi"
     assert result["data"] == {
         "username": "Genitore@Example.com",
         "password": "segreta",
