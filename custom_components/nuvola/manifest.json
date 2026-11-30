@@ -1,0 +1,12 @@
+{
+  "domain": "nuvola",
+  "name": "Nuvola Madisoft",
+  "codeowners": ["@andker87"],
+  "config_flow": true,
+  "documentation": "https://github.com/andker87/Home-Assistant-Nuvola",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/andker87/Home-Assistant-Nuvola/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
