@@ -1,3 +1,5 @@
+<p align="center"><img src="icons/icon256.png" width="160" alt="Nuvola per Home Assistant"></p>
+
 # Nuvola per Home Assistant
 
 **I compiti dei tuoi figli, sulla dashboard di casa.**
@@ -300,10 +302,6 @@ minorenni**: oscurali prima di condividere screenshot o log.
 ---
 
 ## 🔮 Prossimi passi
-
-### In arrivo
-
-- 🎨 **Icona e identità** tutte nuove
 
 ### In programma
 
