@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -124,6 +124,7 @@ def _latest_vote_attrs(data):
 
 def _homework_today(data):
     from datetime import date
+
     return sum(1 for x in data.get("homework", []) if x.get("_date") == date.today().isoformat())
 
 
@@ -219,105 +220,107 @@ async def async_setup_entry(hass, entry, async_add_entities):
     for coordinator in runtime.coordinators.values():
         entities.extend(
             [
-            NuvolaSensor(
-                coordinator,
-                "average",
-                "Media",
-                "mdi:school",
-                lambda d: d["stats"].get("average_subjects")
-                if d["stats"].get("average_subjects") is not None
-                else d["stats"].get("average_votes"),
-                lambda d: _subject_attrs(d),
-            ),
-            NuvolaSensor(
-                coordinator,
-                "last_vote",
-                "Ultimo voto",
-                "mdi:clipboard-text",
-                _latest_vote,
-                _latest_vote_attrs,
-            ),
-            NuvolaSensor(
-                coordinator,
-                "vote_count",
-                "Numero voti",
-                "mdi:format-list-numbered",
-                lambda d: len(d.get("votes", [])),
-            ),
-            NuvolaSensor(
-                coordinator,
-                "absence_count",
-                "Assenze",
-                "mdi:calendar-remove",
-                lambda d: d["stats"]["absence_count"],
-            ),
-            NuvolaSensor(
-                coordinator,
-                "late_count",
-                "Ritardi",
-                "mdi:clock-alert-outline",
-                lambda d: d["stats"]["late_count"],
-            ),
-            NuvolaSensor(
-                coordinator,
-                "exit_count",
-                "Uscite anticipate",
-                "mdi:exit-run",
-                lambda d: d["stats"]["exit_count"],
-            ),
-            NuvolaSensor(
-                coordinator,
-                "unjustified_count",
-                "Assenze non giustificate",
-                "mdi:alert-circle-outline",
-                lambda d: d["stats"]["unjustified_count"],
-            ),
-            NuvolaSensor(
-                coordinator,
-                "notes_count",
-                "Note",
-                "mdi:alert",
-                lambda d: len(d.get("notes", [])),
-            ),
-            NuvolaSensor(
-                coordinator,
-                "notifications",
-                "Notifiche non lette",
-                "mdi:bell",
-                lambda d: d.get("notifications", 0),
-            ),
-            NuvolaSensor(
-                coordinator,
-                "homework_today",
-                "Compiti oggi",
-                "mdi:book-open-page-variant",
-                _homework_today,
-                _homework_attrs,
-            ),
-            NuvolaSensor(
-                coordinator,
-                "homework_next_days",
-                "Compiti prossimi giorni",
-                "mdi:book-clock",
-                lambda d: len(d.get("homework", [])),
-                _homework_attrs,
-            ),
-            NuvolaSensor(
-                coordinator,
-                "events",
-                "Eventi",
-                "mdi:calendar-star",
-                lambda d: len(d.get("events", [])),
-                lambda d: {"elenco": d.get("events", [])},
-            ),
-            NuvolaSensor(
-                coordinator,
-                "payments",
-                "Pagamenti da pagare",
-                "mdi:cash-clock",
-                _payments_due,
-                _payments_attrs,
-            ),
+                NuvolaSensor(
+                    coordinator,
+                    "average",
+                    "Media",
+                    "mdi:school",
+                    lambda d: (
+                        d["stats"].get("average_subjects")
+                        if d["stats"].get("average_subjects") is not None
+                        else d["stats"].get("average_votes")
+                    ),
+                    lambda d: _subject_attrs(d),
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "last_vote",
+                    "Ultimo voto",
+                    "mdi:clipboard-text",
+                    _latest_vote,
+                    _latest_vote_attrs,
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "vote_count",
+                    "Numero voti",
+                    "mdi:format-list-numbered",
+                    lambda d: len(d.get("votes", [])),
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "absence_count",
+                    "Assenze",
+                    "mdi:calendar-remove",
+                    lambda d: d["stats"]["absence_count"],
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "late_count",
+                    "Ritardi",
+                    "mdi:clock-alert-outline",
+                    lambda d: d["stats"]["late_count"],
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "exit_count",
+                    "Uscite anticipate",
+                    "mdi:exit-run",
+                    lambda d: d["stats"]["exit_count"],
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "unjustified_count",
+                    "Assenze non giustificate",
+                    "mdi:alert-circle-outline",
+                    lambda d: d["stats"]["unjustified_count"],
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "notes_count",
+                    "Note",
+                    "mdi:alert",
+                    lambda d: len(d.get("notes", [])),
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "notifications",
+                    "Notifiche non lette",
+                    "mdi:bell",
+                    lambda d: d.get("notifications", 0),
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "homework_today",
+                    "Compiti oggi",
+                    "mdi:book-open-page-variant",
+                    _homework_today,
+                    _homework_attrs,
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "homework_next_days",
+                    "Compiti prossimi giorni",
+                    "mdi:book-clock",
+                    lambda d: len(d.get("homework", [])),
+                    _homework_attrs,
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "events",
+                    "Eventi",
+                    "mdi:calendar-star",
+                    lambda d: len(d.get("events", [])),
+                    lambda d: {"elenco": d.get("events", [])},
+                ),
+                NuvolaSensor(
+                    coordinator,
+                    "payments",
+                    "Pagamenti da pagare",
+                    "mdi:cash-clock",
+                    _payments_due,
+                    _payments_attrs,
+                ),
             ]
         )
 

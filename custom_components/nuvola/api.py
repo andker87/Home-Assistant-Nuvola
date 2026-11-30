@@ -13,7 +13,6 @@ from aiohttp import ClientResponseError, ClientSession, ClientTimeout
 
 from .const import API_BASE, BASE_URL, REQUEST_TIMEOUT
 
-
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -129,18 +128,14 @@ class NuvolaApi:
                     }
                     self.forms.append(self._current)
 
-                elif (
-                    tag == "input"
-                    and self._current is not None
-                    and attrs.get("name")
-                ):
+                elif tag == "input" and self._current is not None and attrs.get("name"):
                     name = attrs["name"]
                     input_type = (attrs.get("type") or "text").lower()
                     self._current["inputs"][name] = attrs.get("value") or ""
 
-                    if (
-                        input_type == "password" or name == "password"
-                    ) and not self._current["pass"]:
+                    if (input_type == "password" or name == "password") and not self._current[
+                        "pass"
+                    ]:
                         self._current["pass"] = name
                     elif (
                         input_type in ("text", "email") or name == "username"
@@ -176,9 +171,7 @@ class NuvolaApi:
                 return chr(int(token[1:], 16))
             return {"n": "\n", "t": "\t", "r": "\r"}.get(token, token)
 
-        return unescape(
-            re.sub(r"\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)", replace, value)
-        )
+        return unescape(re.sub(r"\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)", replace, value))
 
     @classmethod
     def _kc_value(cls, page: str, key: str) -> str | None:
@@ -242,10 +235,7 @@ class NuvolaApi:
                     return form
 
         keycloak_form = cls._kc_form(page, base_url)
-        if keycloak_form and (
-            keycloak_form[3]
-            or (allow_username_only and keycloak_form[2])
-        ):
+        if keycloak_form and (keycloak_form[3] or (allow_username_only and keycloak_form[2])):
             return keycloak_form
 
         return None
@@ -255,9 +245,7 @@ class NuvolaApi:
         forms = cls._parse_forms(page, base_url)
 
         if not forms:
-            title = re.search(
-                r"<title[^>]*>(.*?)</title>", page, re.I | re.S
-            )
+            title = re.search(r"<title[^>]*>(.*?)</title>", page, re.I | re.S)
             scripts = re.findall(
                 r"""<script[^>]*\ssrc=["']([^"']+)["']""",
                 page,
@@ -275,8 +263,7 @@ class NuvolaApi:
             )
 
         return "form: " + " | ".join(
-            f"{urlparse(action).path} campi={sorted(inputs)} "
-            f"utente={username} password={password}"
+            f"{urlparse(action).path} campi={sorted(inputs)} utente={username} password={password}"
             for action, inputs, username, password in forms
         )
 
@@ -321,9 +308,7 @@ class NuvolaApi:
                             urlparse(login_url).path,
                         )
                         tried.append(
-                            f"{resp.status} "
-                            f"{urlparse(login_url).netloc}"
-                            f"{urlparse(login_url).path}"
+                            f"{resp.status} {urlparse(login_url).netloc}{urlparse(login_url).path}"
                         )
 
                         if resp.status >= 400:
@@ -387,23 +372,16 @@ class NuvolaApi:
                             urlparse(final_url).path,
                         )
 
-                        if (
-                            urlparse(final_url).netloc
-                            == urlparse(BASE_URL).netloc
-                        ):
+                        if urlparse(final_url).netloc == urlparse(BASE_URL).netloc:
                             if resp.status >= 400:
                                 raise NuvolaAuthError(
-                                    "Ritorno da Keycloak fallito "
-                                    f"(HTTP {resp.status})."
+                                    f"Ritorno da Keycloak fallito (HTTP {resp.status})."
                                 )
                             reached_nuvola = True
                             break
 
                     if 'name="otp"' in body:
-                        raise NuvolaAuthError(
-                            "Nuvola richiede un codice OTP "
-                            "(non supportato)."
-                        )
+                        raise NuvolaAuthError("Nuvola richiede un codice OTP (non supportato).")
 
                     next_form = self._login_form(
                         body,
@@ -420,19 +398,13 @@ class NuvolaApi:
                     action, fields, user_key, pass_key = next_form
 
                     if pass_key and submitted_password:
-                        raise NuvolaInvalidCredentials(
-                            "Username o password non validi."
-                        )
+                        raise NuvolaInvalidCredentials("Username o password non validi.")
 
                     if not pass_key and user_key:
-                        raise NuvolaInvalidCredentials(
-                            "Username non riconosciuto o non valido."
-                        )
+                        raise NuvolaInvalidCredentials("Username non riconosciuto o non valido.")
 
                 if not reached_nuvola:
-                    raise NuvolaAuthError(
-                        "Troppi passaggi di login su Keycloak."
-                    )
+                    raise NuvolaAuthError("Troppi passaggi di login su Keycloak.")
 
                 # Exchange the authenticated web session for the API JWT.
                 async with session.get(
@@ -447,14 +419,11 @@ class NuvolaApi:
 
                     if resp.status in (401, 403):
                         raise NuvolaAuthError(
-                            "login-from-web: sessione non autorizzata "
-                            f"(HTTP {resp.status})."
+                            f"login-from-web: sessione non autorizzata (HTTP {resp.status})."
                         )
 
                     if resp.status >= 400:
-                        raise NuvolaAuthError(
-                            f"login-from-web: HTTP {resp.status}."
-                        )
+                        raise NuvolaAuthError(f"login-from-web: HTTP {resp.status}.")
 
                     raw = (await resp.text()).strip()
                     try:
@@ -471,8 +440,7 @@ class NuvolaApi:
             except Exception as err:
                 self.jwt = None
                 raise NuvolaApiError(
-                    "Errore di rete durante l'autenticazione "
-                    f"({type(err).__name__})."
+                    f"Errore di rete durante l'autenticazione ({type(err).__name__})."
                 ) from err
 
     async def _request(
@@ -507,34 +475,24 @@ class NuvolaApi:
                     )
 
                 if resp.status == 403:
-                    raise NuvolaApiError(
-                        "Nuvola ha negato l'accesso alla risorsa."
-                    )
+                    raise NuvolaApiError("Nuvola ha negato l'accesso alla risorsa.")
 
                 if resp.status == 404:
-                    raise NuvolaApiError(
-                        f"Risorsa Nuvola non trovata: {path}"
-                    )
+                    raise NuvolaApiError(f"Risorsa Nuvola non trovata: {path}")
 
                 if resp.status >= 400:
                     # Avoid logging or displaying the response body: it may
                     # contain personal or session information.
-                    raise NuvolaApiError(
-                        f"Nuvola HTTP {resp.status} su {path}."
-                    )
+                    raise NuvolaApiError(f"Nuvola HTTP {resp.status} su {path}.")
 
                 return await resp.json(content_type=None)
 
         except (NuvolaAuthError, NuvolaApiError):
             raise
         except ClientResponseError as err:
-            raise NuvolaApiError(
-                f"Errore HTTP durante la richiesta ({err.status})."
-            ) from err
+            raise NuvolaApiError(f"Errore HTTP durante la richiesta ({err.status}).") from err
         except Exception as err:
-            raise NuvolaApiError(
-                f"Errore di rete su {path} ({type(err).__name__})."
-            ) from err
+            raise NuvolaApiError(f"Errore di rete su {path} ({type(err).__name__}).") from err
 
     @staticmethod
     def values(payload: Any) -> list[dict[str, Any]]:
@@ -579,8 +537,7 @@ class NuvolaApi:
         return self.values(
             await self._request(
                 "GET",
-                f"/alunno/{student_id}/frazione-temporale/"
-                f"{period_id}/voti/materie",
+                f"/alunno/{student_id}/frazione-temporale/{period_id}/voti/materie",
                 params={"contextAlunno": student_id},
             )
         )
@@ -653,8 +610,7 @@ class NuvolaApi:
         return self.values(
             await self._request(
                 "GET",
-                f"/alunno/{student_id}/argomento-lezione/elenco/"
-                f"{date_ddmmyyyy}",
+                f"/alunno/{student_id}/argomento-lezione/elenco/{date_ddmmyyyy}",
                 params={"contextAlunno": student_id},
             )
         )
