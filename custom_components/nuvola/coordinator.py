@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+import contextlib
 import logging
 import unicodedata
+from datetime import date, datetime, timedelta
 from statistics import mean
 from typing import Any
 
@@ -14,7 +15,6 @@ from homeassistant.util import dt as dt_util
 
 from .api import NuvolaApi, NuvolaApiError
 from .const import COMPITI_DAYS, UPDATE_INTERVAL_MINUTES
-
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,14 +78,10 @@ def _payment_belongs_to_student(
     payment_last_name = payment.get("cognomeAlunno") or payment.get("cognome")
 
     if payment_first_name or payment_last_name:
-        payment_name = _normalise_name(
-            f"{payment_first_name or ''} {payment_last_name or ''}"
-        )
+        payment_name = _normalise_name(f"{payment_first_name or ''} {payment_last_name or ''}")
     else:
         payment_name = _normalise_name(
-            payment.get("nomeCompleto")
-            or payment.get("alunno")
-            or payment.get("destinatario")
+            payment.get("nomeCompleto") or payment.get("alunno") or payment.get("destinatario")
         )
 
     # Exclude payments without a recognisable student name. Assigning them
@@ -109,17 +105,11 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             students = await self.api.get_students()
             student = next(
-                (
-                    item
-                    for item in students
-                    if int(item.get("id", -1)) == self.student_id
-                ),
+                (item for item in students if int(item.get("id", -1)) == self.student_id),
                 None,
             )
             if not student:
-                raise UpdateFailed(
-                    "Studente non trovato nell'account Nuvola."
-                )
+                raise UpdateFailed("Studente non trovato nell'account Nuvola.")
 
             periods = await self.api.get_periods(self.student_id)
             current_period = next(
@@ -130,9 +120,7 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             votes = await self.api.get_votes(self.student_id)
             absences = await self.api.get_absences(self.student_id)
             notes = await self.api.get_notes(self.student_id)
-            notifications = await self.api.get_notification_count(
-                self.student_id
-            )
+            notifications = await self.api.get_notification_count(self.student_id)
 
             subjects: list[dict[str, Any]] = []
             if current_period and current_period.get("id") is not None:
@@ -176,15 +164,9 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "eventi-classe-materia",
                 "eventi-alunno",
             ):
-                try:
-                    events.extend(
-                        await self.api.get_events(
-                            self.student_id,
-                            endpoint,
-                        )
-                    )
-                except NuvolaApiError:
-                    pass
+                # Non tutte le scuole espongono tutti i tipi di evento.
+                with contextlib.suppress(NuvolaApiError):
+                    events.extend(await self.api.get_events(self.student_id, endpoint))
 
             payments: list[dict[str, Any]] = []
             try:
@@ -197,17 +179,12 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             except NuvolaApiError:
                 pass
 
-            visible_votes = [
-                vote
-                for vote in votes
-                if vote.get("visibile", True) is not False
-            ]
+            visible_votes = [vote for vote in votes if vote.get("visibile", True) is not False]
 
             numeric_votes = [
                 number
                 for number in (
-                    _num(vote.get("valore", vote.get("valutazione")))
-                    for vote in visible_votes
+                    _num(vote.get("valore", vote.get("valutazione"))) for vote in visible_votes
                 )
                 if number is not None and 0 <= number <= 10
             ]
@@ -230,25 +207,15 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 last_vote = dated_votes[0][1]
 
             absence_count = sum(
-                1
-                for item in absences
-                if str(item.get("tipo", "")).lower() == "assenza"
+                1 for item in absences if str(item.get("tipo", "")).lower() == "assenza"
             )
             late_count = sum(
-                1
-                for item in absences
-                if str(item.get("tipo", "")).lower() == "ritardo"
+                1 for item in absences if str(item.get("tipo", "")).lower() == "ritardo"
             )
             exit_count = sum(
-                1
-                for item in absences
-                if str(item.get("tipo", "")).lower() == "uscita"
+                1 for item in absences if str(item.get("tipo", "")).lower() == "uscita"
             )
-            unjustified_count = sum(
-                1
-                for item in absences
-                if item.get("giustificata") is False
-            )
+            unjustified_count = sum(1 for item in absences if item.get("giustificata") is False)
 
             return {
                 "student": student,
@@ -263,16 +230,8 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "events": events,
                 "payments": payments,
                 "stats": {
-                    "average_votes": (
-                        round(mean(numeric_votes), 2)
-                        if numeric_votes
-                        else None
-                    ),
-                    "average_subjects": (
-                        round(mean(averages), 2)
-                        if averages
-                        else None
-                    ),
+                    "average_votes": (round(mean(numeric_votes), 2) if numeric_votes else None),
+                    "average_subjects": (round(mean(averages), 2) if averages else None),
                     "absence_count": absence_count,
                     "late_count": late_count,
                     "exit_count": exit_count,

@@ -36,5 +36,11 @@
         }
       }
     }
+  },
+  "services": {
+    "refresh": {
+      "name": "Aggiorna Nuvola",
+      "description": "Forza l'aggiornamento immediato dei dati Nuvola."
+    }
   }
 }

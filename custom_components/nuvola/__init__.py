@@ -27,6 +27,7 @@ class NuvolaRuntime:
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     if not hass.services.has_service(DOMAIN, "refresh"):
+
         async def _refresh(call: ServiceCall) -> None:
             for configured_entry in hass.config_entries.async_entries(DOMAIN):
                 runtime = getattr(configured_entry, "runtime_data", None)
@@ -53,11 +54,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         configured_ids = [legacy_id] if legacy_id is not None else []
 
     available_ids = {int(student["id"]) for student in students if student.get("id") is not None}
-    student_ids = [int(student_id) for student_id in configured_ids if int(student_id) in available_ids]
+    student_ids = [
+        int(student_id) for student_id in configured_ids if int(student_id) in available_ids
+    ]
     if len(student_ids) > MAX_STUDENTS:
         await api.close()
         raise ConfigEntryNotReady(
-            f"Sono stati configurati più di {MAX_STUDENTS} studenti; riduci la selezione dalle opzioni dell'integrazione."
+            f"Sono stati configurati più di {MAX_STUDENTS} studenti; "
+            "riduci la selezione dalle opzioni dell'integrazione."
         )
     if not student_ids:
         await api.close()

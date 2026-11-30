@@ -51,9 +51,7 @@ class NuvolaCalendar(
         local_timezone = dt_util.now().tzinfo
 
         for item in self.coordinator.data.get("homework", []):
-            day = _parse_date(
-                item.get("_date") or item.get("dataConsegna")
-            )
+            day = _parse_date(item.get("_date") or item.get("dataConsegna"))
             if day is None:
                 continue
 
@@ -119,6 +117,4 @@ async def async_setup_entry(
     async_add_entities,
 ) -> None:
     coordinators = entry.runtime_data.coordinators
-    async_add_entities(
-        [NuvolaCalendar(coordinator) for coordinator in coordinators.values()]
-    )
+    async_add_entities([NuvolaCalendar(coordinator) for coordinator in coordinators.values()])

@@ -6,9 +6,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 
 
-class NuvolaHomeworkBinarySensor(
-    CoordinatorEntity, BinarySensorEntity
-):
+class NuvolaHomeworkBinarySensor(CoordinatorEntity, BinarySensorEntity):
     _attr_has_entity_name = True
     _attr_name = "Compiti presenti oggi"
     _attr_icon = "mdi:book-open-page-variant"
@@ -27,6 +25,7 @@ class NuvolaHomeworkBinarySensor(
     @property
     def is_on(self):
         from datetime import date
+
         return any(
             x.get("_date") == date.today().isoformat()
             for x in self.coordinator.data.get("homework", [])
@@ -49,5 +48,8 @@ class NuvolaHomeworkBinarySensor(
 
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(
-        [NuvolaHomeworkBinarySensor(coordinator) for coordinator in entry.runtime_data.coordinators.values()]
+        [
+            NuvolaHomeworkBinarySensor(coordinator)
+            for coordinator in entry.runtime_data.coordinators.values()
+        ]
     )
