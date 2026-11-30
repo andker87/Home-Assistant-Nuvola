@@ -106,9 +106,11 @@ python3.13 -m venv .venv
 
 ### Pubblicare una nuova versione
 
-1. Aggiorna `version` in `custom_components/nuvola/manifest.json`.
-2. Aggiungi in `CHANGELOG.md` la sezione `## [x.y.z]` con le novità.
-3. Quando la modifica arriva su `main`, la release `vx.y.z` viene creata in automatico.
+1. Aggiorna `version` in `custom_components/nuvola/manifest.json`: `1.2.3` per una versione
+   stabile, `1.2.3b1` per una beta.
+2. Aggiungi in `CHANGELOG.md` la sezione `## [1.2.3]` (o `## [1.2.3b1]`) con le novità.
+3. Quando la modifica arriva su `main`, la release viene creata in automatico. Le beta diventano
+   pre-release: in HACS le vede solo chi ha attivato "Mostra versioni beta".
 
 ## Licenza
 

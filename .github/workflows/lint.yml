@@ -26,5 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: CHANGELOG.md ha la sezione della versione nel manifest
-        run: scripts/changelog_section.sh "$(jq -r .version custom_components/nuvola/manifest.json)" > /dev/null
+      - name: Versione valida e sezione nel CHANGELOG
+        run: |
+          scripts/release_info.sh
+          scripts/changelog_section.sh "$(jq -r .version custom_components/nuvola/manifest.json)" > /dev/null

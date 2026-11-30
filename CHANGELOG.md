@@ -1,7 +1,8 @@
 # Changelog
 
 Le versioni seguono il [versionamento semantico](https://semver.org/lang/it/).
-Ogni sezione qui sotto diventa il testo della release su GitHub.
+Ogni sezione qui sotto diventa il testo della release su GitHub. Le versioni beta (es.
+`0.3.0b1`) vengono pubblicate come pre-release.
 
 ## [0.2.0] - 2026-11-30
 

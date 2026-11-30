@@ -2,6 +2,8 @@ name: Release
 
 # A ogni push su main: se la versione nel manifest non ha ancora una release,
 # la crea usando la sezione corrispondente di CHANGELOG.md.
+# Le versioni beta (es. 0.3.0b1) diventano pre-release: in HACS le vede solo
+# chi ha attivato le versioni beta.
 
 on:
   push:
@@ -21,15 +23,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Versione dal manifest
+        id: info
+        run: scripts/release_info.sh >> "$GITHUB_OUTPUT"
+
       - name: Crea la release se non esiste
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.info.outputs.version }}
+          TAG: ${{ steps.info.outputs.tag }}
+          PRERELEASE: ${{ steps.info.outputs.prerelease }}
         run: |
-          version=$(jq -r .version custom_components/nuvola/manifest.json)
-          tag="v$version"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            echo "La release $tag esiste già."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "La release $TAG esiste già: nessuna modifica."
             exit 0
           fi
-          scripts/changelog_section.sh "$version" > notes.md
-          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md
+          scripts/changelog_section.sh "$VERSION" > notes.md
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then
+            flags+=(--prerelease)
+          else
+            flags+=(--latest)
+          fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" \
+            --notes-file notes.md "${flags[@]}"
