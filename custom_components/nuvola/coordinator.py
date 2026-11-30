@@ -7,13 +7,14 @@ from datetime import date, datetime, timedelta
 from statistics import mean
 from typing import Any
 
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
 )
 from homeassistant.util import dt as dt_util
 
-from .api import NuvolaApi, NuvolaApiError
+from .api import NuvolaApi, NuvolaApiError, NuvolaInvalidCredentials
 from .const import COMPITI_DAYS, UPDATE_INTERVAL_MINUTES
 
 _LOGGER = logging.getLogger(__name__)
@@ -298,6 +299,10 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "last_update": dt_util.utcnow(),
             }
 
+        except NuvolaInvalidCredentials as err:
+            # Password scaduta o cambiata: Home Assistant chiede di reinserirla
+            # e smette di ritentare, così l'account non rischia blocchi.
+            raise ConfigEntryAuthFailed(str(err)) from err
         except NuvolaApiError as err:
             raise UpdateFailed(str(err)) from err
         except Exception as err:
