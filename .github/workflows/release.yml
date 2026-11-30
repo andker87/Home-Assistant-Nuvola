@@ -1,0 +1,35 @@
+name: Release
+
+# A ogni push su main: se la versione nel manifest non ha ancora una release,
+# la crea usando la sezione corrispondente di CHANGELOG.md.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    name: Crea la release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Crea la release se non esiste
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version custom_components/nuvola/manifest.json)
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "La release $tag esiste già."
+            exit 0
+          fi
+          scripts/changelog_section.sh "$version" > notes.md
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md

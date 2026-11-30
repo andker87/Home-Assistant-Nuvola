@@ -104,6 +104,12 @@ python3.13 -m venv .venv
 .venv/bin/pytest
 ```
 
+### Pubblicare una nuova versione
+
+1. Aggiorna `version` in `custom_components/nuvola/manifest.json`.
+2. Aggiungi in `CHANGELOG.md` la sezione `## [x.y.z]` con le novità.
+3. Quando la modifica arriva su `main`, la release `vx.y.z` viene creata in automatico.
+
 ## Licenza
 
 MIT, vedi [LICENSE](LICENSE).
