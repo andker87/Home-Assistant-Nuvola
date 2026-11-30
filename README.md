@@ -87,6 +87,16 @@ Le credenziali restano nella configurazione locale di Home Assistant. I dati deg
 (nomi, voti, pagamenti) sono dati personali di minorenni: non condividere screenshot o log senza
 averli oscurati.
 
+## Sviluppo
+
+I test usano risposte di Nuvola simulate, quindi non servono credenziali:
+
+```bash
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements_test.txt
+.venv/bin/pytest
+```
+
 ## Licenza
 
 MIT, vedi [LICENSE](LICENSE).

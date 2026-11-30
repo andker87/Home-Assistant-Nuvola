@@ -1,0 +1,120 @@
+"""Test della configurazione dall'interfaccia di Home Assistant."""
+
+from __future__ import annotations
+
+import pytest
+from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.nuvola.api import (
+    NuvolaApiError,
+    NuvolaAuthError,
+    NuvolaInvalidCredentials,
+)
+from custom_components.nuvola.const import CONF_STUDENT_IDS, DOMAIN
+
+from .conftest import ENTRY_DATA, STUDENTS
+
+USER_INPUT = {"username": " Genitore@Example.com ", "password": "segreta"}
+
+
+@pytest.fixture(autouse=True)
+def _no_setup(monkeypatch):
+    """La creazione della voce non deve avviare davvero l'integrazione."""
+
+    async def _ok(hass, entry):
+        return True
+
+    monkeypatch.setattr("custom_components.nuvola.async_setup_entry", _ok)
+
+
+async def _start(hass: HomeAssistant):
+    return await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+
+
+async def test_two_students_asks_which(hass: HomeAssistant, mock_api):
+    result = await _start(hass)
+    assert result["type"] is FlowResultType.FORM
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "students"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_STUDENT_IDS: ["101", "102"]}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Nuvola - 2 studenti"
+    assert result["data"] == {
+        "username": "Genitore@Example.com",
+        "password": "segreta",
+        CONF_STUDENT_IDS: [101, 102],
+    }
+    assert result["result"].unique_id == "genitore@example.com"
+
+
+async def test_single_student_skips_selection(hass: HomeAssistant, mock_api):
+    mock_api.get_students.return_value = STUDENTS[1:]
+
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Nuvola - Giulia Rossi"
+    assert result["data"][CONF_STUDENT_IDS] == [102]
+
+
+async def test_empty_selection_is_rejected(hass: HomeAssistant, mock_api):
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_STUDENT_IDS: []}
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "too_many_students"}
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (NuvolaInvalidCredentials("no"), "invalid_auth"),
+        (NuvolaAuthError("pagina cambiata"), "login_failed"),
+        (NuvolaApiError("rete"), "cannot_connect"),
+        (RuntimeError("?"), "unknown"),
+    ],
+)
+async def test_login_errors(hass: HomeAssistant, mock_api, error, expected):
+    mock_api.login.side_effect = error
+
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": expected}
+    mock_api.close.assert_awaited()
+
+
+async def test_no_students(hass: HomeAssistant, mock_api):
+    mock_api.get_students.return_value = []
+
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+
+    assert result["errors"] == {"base": "no_students"}
+
+
+async def test_same_account_twice_is_aborted(hass: HomeAssistant, mock_api):
+    MockConfigEntry(
+        domain=DOMAIN, data=ENTRY_DATA, unique_id="genitore@example.com", version=2
+    ).add_to_hass(hass)
+
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"

@@ -1,0 +1,4 @@
+# Versione allineata a Home Assistant 2026.2 (Python 3.13)
+pytest-homeassistant-custom-component==0.13.316
+aioresponses==0.7.9
+pytest-cov
