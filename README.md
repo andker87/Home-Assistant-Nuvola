@@ -1,56 +1,180 @@
 # Nuvola per Home Assistant
 
-Integrazione **non ufficiale** per [Home Assistant](https://www.home-assistant.io/) che legge dal
-registro elettronico **Nuvola** (Madisoft) i dati degli studenti: compiti, voti, assenze, avvisi e
-pagamenti, con un dispositivo separato per ogni figlio.
+**I compiti dei tuoi figli, sulla dashboard di casa.**
 
-> Progetto indipendente, non affiliato né approvato da Madisoft. Usa lo stesso accesso del sito web
-> con le tue credenziali: se Nuvola cambia il portale, l'integrazione può smettere di funzionare.
+[![Versione](https://img.shields.io/github/v/release/andker87/Home-Assistant-Nuvola?include_prereleases&label=versione)](https://github.com/andker87/Home-Assistant-Nuvola/releases)
+[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andker87&repository=Home-Assistant-Nuvola&category=integration)
+[![Validazione](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/validate.yml/badge.svg)](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/validate.yml)
+[![Test](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/tests.yml/badge.svg)](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/tests.yml)
 
-Questo progetto parte da [ha-nuvola-madisoft](https://github.com/Manu-Nat/ha-nuvola-madisoft) di
-Manu-Nat e attinge ad altri progetti della community: vedi [NOTICE.md](NOTICE.md).
+Nuvola per Home Assistant collega il **registro elettronico Nuvola** a Home Assistant e porta
+compiti, voti, assenze, avvisi e pagamenti di **ogni figlio** direttamente sulla tua dashboard:
+da consultare sul telefono, sul tablet o sulla TV di casa, oppure in una notifica.
 
-## Funzioni
+<!-- Screenshot della dashboard: da aggiungere -->
 
-- Accesso con **username e password** Nuvola, con due metodi in automatico:
-  1. il login usato dall'app ufficiale, con rinnovo del token ogni 30 minuti senza rifare
-     l'accesso completo;
-  2. se non funziona, il login del sito web.
+## 📖 Indice
 
-  Il metodo che funziona viene ricordato e riprovato per primo.
-- **Da 1 a 5 studenti** per account; un dispositivo per ogni studente.
-- Sensori per studente: media, ultimo voto, numero voti, assenze, assenze non giustificate, ritardi,
-  uscite anticipate, note, notifiche non lette, compiti di oggi e dei prossimi giorni, eventi/avvisi,
-  pagamenti da pagare.
-- Un sensore binario "compiti presenti oggi" e un calendario "scadenze e compiti".
-- Gli studenti scelti si possono cambiare in seguito dalle opzioni dell'integrazione.
+- [Com'è nata l'idea](#-comè-nata-lidea)
+- [Perché questa integrazione (e un grazie)](#-perché-questa-integrazione-e-un-grazie)
+- [La storia sincera del progetto](#-la-storia-sincera-del-progetto)
+- [Funzioni](#-funzioni)
+- [Installazione](#-installazione)
+- [Configurazione](#%EF%B8%8F-configurazione)
+- [Sulla dashboard](#-sulla-dashboard)
+- [Domande frequenti](#-domande-frequenti)
+- [Prossimi passi](#-prossimi-passi)
+- [Contribuire](#-contribuire)
 
-## Installazione
+---
 
-### Con HACS (repository personalizzato)
+## 🎒 Com'è nata l'idea
 
-1. HACS → menu a tre puntini → **Repository personalizzati**.
-2. Aggiungi `https://github.com/andker87/Home-Assistant-Nuvola` come categoria **Integrazione**.
-3. Cerca **Nuvola**, scarica e riavvia Home Assistant.
+Ho due figli alle elementari. La scuola usa **Nuvola** per tutto: comunicazioni, voti e
+soprattutto **compiti**.
 
-### Manuale
+Ogni sera la scena era la stessa:
 
-Copia la cartella `custom_components/nuvola` in `/config/custom_components/nuvola` e riavvia.
+- apri Nuvola, fai l'accesso
+- scegli il primo figlio
+- vai sui compiti, scorri i giorni
+- torna indietro, cambia figlio
+- ripeti tutto da capo
 
-### Se usi già ha-nuvola-madisoft o ha-nuvola
+Tutto questo, tutti i giorni, per sapere una cosa sola: **cosa c'è da fare per domani?**
 
-Il dominio interno è lo stesso (`nuvola`): rimuovi l'altra integrazione da HACS, installa questa e
-riavvia. Le due non possono essere installate contemporaneamente.
+A casa ho già Home Assistant, con una dashboard in stile smart mirror che consulto da cellulari,
+tablet e TV. Mi sembrava assurdo che proprio l'informazione che serve ogni sera fosse chiusa
+dentro un portale, dietro un login e un menu a tendina.
 
-## Configurazione
+Così l'ho portata **sui display di casa**: sempre lì, a colpo d'occhio, senza login e senza
+cambiare figlio.
 
-**Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Nuvola**, poi inserisci username e
-password. Se l'account ha più studenti, scegli quali aggiungere.
+---
 
-## Esempio di card
+## 🔍 Perché questa integrazione (e un grazie)
 
-L'attributo `elenco` dei sensori "Compiti prossimi giorni" contiene data, materia, descrizione e
-docente di ogni compito. Sostituisci gli entity ID con i tuoi:
+Non sono stato il primo a pensarci. Prima di partire ho trovato altri progetti della community
+che leggono Nuvola, ognuno con un pezzo prezioso. Questo progetto esiste grazie a loro:
+
+- 🙏 **[ha-nuvola-madisoft](https://github.com/Manu-Nat/ha-nuvola-madisoft)** di
+  **Manu-Nat**: l'integrazione da cui è partito tutto. Sensori, calendario, gestione di più
+  figli e login web vengono da qui.
+- 🙏 **[nuvolaMadisoftAPI](https://github.com/Gianlu1107/nuvolaMadisoftAPI)** di
+  **Gianluca Morello**: la documentazione delle API di Nuvola e dell'accesso "da app" con il
+  rinnovo automatico del token.
+- 🙏 **[ha-nuvola](https://github.com/damjj/ha-nuvola)** di **damjj**: l'idea dell'accesso per
+  gli account SPID/CIE e delle bacheche digitali della scuola.
+
+Nessuno però li metteva insieme. Questo progetto parte da lì: **raccogliere il meglio** di quello
+che esisteva, renderlo **affidabile** con test e controlli automatici, e farlo crescere.
+Tutti e tre i progetti sono distribuiti con licenza MIT.
+
+---
+
+## 🧠 La storia sincera del progetto
+
+Non ho un background da sviluppatore. Come per
+[ChronoTask](https://github.com/andker87/Home-Assistant-ChronoTask), anche questa integrazione è
+sviluppata **con l'aiuto dell'AI**: io porto il bisogno, le scelte e tante prove sul campo, l'AI
+mi aiuta a scrivere il codice.
+
+Questo significa che:
+
+- alcune soluzioni potrebbero non essere le più eleganti
+- **chiunque è invitato a leggere e rivedere il codice**
+- issue, suggerimenti e pull request sono più che benvenuti
+
+In cambio, ogni modifica passa da **test automatici** (più di 70, con risposte di Nuvola
+simulate) e dai controlli ufficiali di Home Assistant e HACS.
+
+---
+
+## 🚀 Funzioni
+
+- 📚 **Compiti di oggi e dei prossimi 14 giorni**, per ogni figlio, con materia, descrizione e
+  docente
+- 🔔 **"Compiti presenti oggi"**: un interruttore acceso o spento, comodo per le automazioni
+- 🗓 **Calendario "Scadenze e compiti"**: ogni compito diventa un evento
+- 📝 **Voti**: media e ultimo voto ricevuto
+- 🚸 **Assenze, ritardi e uscite anticipate**, con le assenze da giustificare
+- 🗒 **Note** dei docenti e **notifiche non lette**
+- 📣 **Eventi e avvisi** della classe
+- 💶 **Pagamenti da fare**, con importi e scadenze
+- 👨‍👩‍👧‍👦 **Fino a 5 figli** con un solo account, ognuno con il suo dispositivo
+- 🔐 **Doppio metodo di accesso**: login "da app" con rinnovo automatico, e login web come riserva
+- 🔄 Aggiornamento ogni **10 minuti**, oppure subito con il servizio `nuvola.refresh`
+
+### Le entità di ogni figlio
+
+| Entità | Cosa mostra |
+|---|---|
+| 📚 **Compiti oggi** | Numero di compiti con consegna oggi |
+| 📚 **Compiti prossimi giorni** | Compiti dei prossimi 14 giorni; l'elenco completo è nell'attributo `elenco` |
+| 🔔 **Compiti presenti oggi** | Acceso se oggi c'è almeno un compito |
+| 🗓 **Scadenze e compiti** | Calendario con un evento per ogni compito |
+| 📝 **Media**, **Ultimo voto**, **Numero voti** | Media (per materia nel periodo in corso, quando disponibile), ultimo voto e voti registrati |
+| 🚸 **Assenze**, **Assenze non giustificate**, **Ritardi**, **Uscite anticipate** | Conteggi registrati su Nuvola |
+| 🗒 **Note**, **Notifiche non lette** | Note dei docenti e comunicazioni da leggere |
+| 📣 **Eventi** | Eventi della classe e dello studente |
+| 💶 **Pagamenti da pagare** | Quanti sono, totale da pagare e prossima scadenza |
+
+---
+
+## 📦 Installazione
+
+### ✅ Con HACS (consigliata)
+
+[![Apri in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andker87&repository=Home-Assistant-Nuvola&category=integration)
+
+Il pulsante aggiunge il repository a HACS con un clic. In alternativa:
+
+1. Apri **HACS** → menu ⋮ → **Repository personalizzati**
+2. Aggiungi `https://github.com/andker87/Home-Assistant-Nuvola` come **Integrazione**
+3. Cerca **Nuvola** e clicca **Scarica**
+4. Riavvia Home Assistant
+
+### 🛠️ Installazione manuale
+
+1. Scarica l'[ultima release](https://github.com/andker87/Home-Assistant-Nuvola/releases)
+2. Copia la cartella `custom_components/nuvola` in `<config>/custom_components/nuvola`
+3. Riavvia Home Assistant
+
+### 🔁 Arrivi da un'altra integrazione Nuvola?
+
+Usa lo stesso dominio (`nuvola`): rimuovi l'altra da HACS, installa questa e riavvia. Le due non
+possono convivere.
+
+---
+
+## ⚙️ Configurazione
+
+1. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**
+2. Cerca **Nuvola**
+3. Inserisci **username e password** di Nuvola
+4. Se l'account ha più figli, scegli quali aggiungere
+
+I figli collegati si possono cambiare in seguito da **Configura** sull'integrazione.
+
+### 🔐 Come avviene l'accesso
+
+L'integrazione prova due strade, in automatico:
+
+1. 📱 **Login "da app"**: lo stesso dell'app ufficiale di Nuvola. L'accesso viene rinnovato ogni
+   30 minuti **senza reinserire la password**, quindi Nuvola vede pochissimi login.
+2. 🌐 **Login web**: se il primo non funziona, usa il login del sito.
+
+Il metodo che funziona viene **ricordato** e usato per primo le volte successive. Nel log trovi
+quale è stato usato: `Accesso a Nuvola riuscito con il login app` oppure `web`.
+
+---
+
+## 🪞 Sulla dashboard
+
+### I compiti di tutti i figli in una card
+
+Sostituisci gli entity ID con i tuoi (li trovi in **Strumenti per sviluppatori → Stati**
+cercando "compiti"):
 
 ```yaml
 type: markdown
@@ -59,25 +183,94 @@ content: >
                'sensor.studente_2_compiti_prossimi_giorni'] %}
   ### {{ state_attr(s, 'friendly_name') | replace(' Compiti prossimi giorni','') }}
   {% set items = state_attr(s, 'elenco') or [] %}
-  {% if items | count == 0 %}_Nessun compito_{% endif %}
+  {% if items | count == 0 %}_Nessun compito_ 🎉{% endif %}
   {% for c in items | sort(attribute='data') %}
   - **{{ as_timestamp(c.data) | timestamp_custom('%a %d/%m') }}** · {{ c.materia }}: {{ c.descrizione }}
   {% endfor %}
   {% endfor %}
 ```
 
-## Limiti noti
+<details>
+<summary><b>🔔 Esempio di automazione: promemoria dei compiti per domani</b></summary>
 
-- Non sono supportati la verifica a due passaggi (OTP) né l'accesso con SPID/CIE. Se la tua
-  scuola permette sul sito solo SPID/CIE ma ti ha dato anche username e password per l'app,
-  il login "app" potrebbe funzionare lo stesso: non è garantito.
-- Quando Nuvola chiede di **cambiare la password** (scadenza periodica) l'accesso si interrompe:
-  cambiala sul sito e aggiornala nell'integrazione.
-- I sensori "Media" e "Ultimo voto" sono `unknown` finché non ci sono voti nel periodo corrente.
+<br>
 
-## Risoluzione dei problemi
+Una notifica alle 17 se domani c'è qualcosa da consegnare:
 
-Per più dettagli nei log, in `configuration.yaml`:
+```yaml
+alias: Promemoria compiti di domani
+triggers:
+  - trigger: time
+    at: "17:00:00"
+actions:
+  - variables:
+      domani: "{{ (now() + timedelta(days=1)).date() | string }}"
+      compiti: >
+        {{ (state_attr('sensor.studente_1_compiti_prossimi_giorni', 'elenco') or [])
+           | selectattr('data', 'eq', domani) | list }}
+  - condition: template
+    value_template: "{{ compiti | count > 0 }}"
+  - action: notify.notify
+    data:
+      title: 📚 Compiti per domani
+      message: >
+        {% for c in compiti %}{{ c.materia }}: {{ c.descrizione }}
+        {% endfor %}
+```
+
+</details>
+
+---
+
+## 💬 Domande frequenti
+
+<details>
+<summary><b>La mia scuola usa SPID/CIE per entrare nel sito. Funziona?</b></summary>
+
+<br>
+
+L'accesso con SPID/CIE non è ancora supportato (è nei [prossimi passi](#-prossimi-passi)). Se però
+la scuola ti ha dato anche **username e password** per l'app di Nuvola, il login "da app" potrebbe
+funzionare lo stesso: non è garantito, ma vale la pena provare.
+
+</details>
+
+<details>
+<summary><b>Ha smesso di funzionare e dice che il login non riesce.</b></summary>
+
+<br>
+
+Nuvola chiede periodicamente di **cambiare la password**. Entra sul sito, cambiala, poi rimuovi e
+riaggiungi l'integrazione con la nuova password.
+
+</details>
+
+<details>
+<summary><b>"Media" e "Ultimo voto" sono <code>unknown</code>.</b></summary>
+
+<br>
+
+È normale all'inizio di un periodo, finché non ci sono voti.
+
+</details>
+
+<details>
+<summary><b>Voglio provare le novità prima degli altri.</b></summary>
+
+<br>
+
+In HACS, sull'integrazione, attiva **Mostra versioni beta**: riceverai anche le versioni di prova
+(per esempio `0.3.0-beta1`). Se qualcosa non va, segnalalo in una
+[issue](https://github.com/andker87/Home-Assistant-Nuvola/issues).
+
+</details>
+
+<details>
+<summary><b>Come attivo i log dettagliati?</b></summary>
+
+<br>
+
+In `configuration.yaml`:
 
 ```yaml
 logger:
@@ -85,16 +278,54 @@ logger:
     custom_components.nuvola: debug
 ```
 
-Nei log vengono scritti solo host e percorso degli indirizzi, ma **controlla sempre cosa pubblichi**
-prima di allegare un log a una segnalazione: può contenere nomi degli studenti.
+Password e token non vengono mai scritti nei log, e degli indirizzi compaiono solo host e
+percorso. Prima di allegare un log a una segnalazione, **controlla comunque cosa pubblichi**: può
+contenere i nomi dei figli.
 
-## Privacy
+</details>
 
-Le credenziali restano nella configurazione locale di Home Assistant. I dati degli studenti
-(nomi, voti, pagamenti) sono dati personali di minorenni: non condividere screenshot o log senza
-averli oscurati.
+### 🔒 Privacy
 
-## Sviluppo
+Le credenziali restano nella configurazione di Home Assistant e vengono inviate solo ai server
+di Nuvola (Madisoft). I dati dei figli (nomi, voti, pagamenti) sono **dati personali di
+minorenni**: oscurali prima di condividere screenshot o log.
+
+---
+
+## 🔮 Prossimi passi
+
+### In arrivo
+
+- 🔑 **Password scaduta**: un avviso in Home Assistant per reinserirla, senza rimuovere
+  l'integrazione
+- 🎨 **Icona e identità** tutte nuove
+
+### In programma
+
+- 🪪 **Account SPID/CIE**, tramite il cookie di sessione del browser
+- 📌 **Bacheche digitali** della scuola: circolari e comunicazioni
+- 📖 **Argomenti delle lezioni**: cosa è stato fatto in classe ogni giorno
+- 🩺 **Diagnostica** scaricabile, con i dati personali oscurati
+
+### Più avanti
+
+- 🌍 Traduzione in inglese
+- 🃏 Una card dedicata ai compiti, pensata per tablet, telefoni e TV
+
+---
+
+## 🤝 Contribuire
+
+Questo progetto è nato da un bisogno di casa e cresce con chi lo usa.
+
+- Segnala bug e problemi nelle [issue](https://github.com/andker87/Home-Assistant-Nuvola/issues)
+- Proponi idee e miglioramenti
+- Apri una **pull request** se vuoi contribuire
+
+<details>
+<summary><b>🧪 Sviluppo e test</b></summary>
+
+<br>
 
 I test usano risposte di Nuvola simulate, quindi non servono credenziali:
 
@@ -104,15 +335,18 @@ python3.13 -m venv .venv
 .venv/bin/pytest
 ```
 
-### Pubblicare una nuova versione
+**Pubblicare una nuova versione**
 
 1. Aggiorna `version` in `custom_components/nuvola/manifest.json`: `1.2.3` per una versione
    stabile, `1.2.3-beta1` per una beta.
 2. Scrivi le note in `.github/release-notes/<versione>.md`.
-3. Da **Actions → Release → Run workflow** indica la versione. Il workflow rifà i controlli,
-   crea il tag e la release; le beta diventano pre-release, visibili in HACS solo a chi ha
-   attivato le versioni beta.
+3. Da **Actions → Release → Run workflow** indica la versione. Il workflow rifà i controlli, crea
+   il tag e la release; le beta diventano pre-release, visibili in HACS solo a chi ha attivato
+   le versioni beta.
 
-## Licenza
+</details>
 
-MIT, vedi [LICENSE](LICENSE).
+---
+
+> ⚠️ Integrazione **non ufficiale**, non affiliata né approvata da Madisoft S.p.A. "Nuvola" è un
+> prodotto di Madisoft. Distribuita con licenza [MIT](LICENSE).
