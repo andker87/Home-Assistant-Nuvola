@@ -258,9 +258,9 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             last_vote = vote_entry(dated_votes[0][1]) if dated_votes else None
             last_day = dated_votes[0][0] if dated_votes else None
             last_day_votes = [vote_entry(vote) for day, vote in dated_votes if day == last_day]
-            averaging = any(vote.get("faMedia") is not False for vote in visible_votes) or (
-                not visible_votes
-            )
+            # La media esiste solo se almeno un voto fa media: alla primaria i voti
+            # sono giudizi, e senza voti non si sa ancora che tipo di scuola sia.
+            averaging = any(_vote_number(vote) is not None for vote in visible_votes)
 
             absence_count = sum(
                 1 for item in absences if str(item.get("tipo", "")).lower() == "assenza"

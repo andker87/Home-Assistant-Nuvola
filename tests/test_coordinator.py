@@ -123,7 +123,8 @@ async def test_student_without_votes(hass: HomeAssistant):
 
     assert data["last_vote"] is None
     assert data["last_day_votes"] == []
-    assert data["has_average"] is True
+    # senza voti non si sa ancora se la media avrà senso
+    assert data["has_average"] is False
 
 
 async def test_payments_filtered_by_student(hass: HomeAssistant):

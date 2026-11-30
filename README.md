@@ -115,7 +115,7 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
 | 🔔 **Compiti presenti oggi** | Acceso se oggi c'è almeno un compito |
 | 🗓 **Scadenze e compiti** | Calendario con un evento di tutto il giorno per ogni compito, nel giorno di consegna |
 | 📝 **Ultimo voto**, **Numero voti** | Ultimo voto con materia e tipo, e voti registrati |
-| 📝 **Media** | Media dei voti che fanno media; non c'è alla primaria, dove i voti sono giudizi |
+| 📝 **Media** | Media dei voti che fanno media; compare al primo voto numerico e non c'è alla primaria, dove i voti sono giudizi |
 | 🚸 **Assenze**, **Assenze non giustificate**, **Ritardi**, **Uscite anticipate** | Conteggi registrati su Nuvola |
 | 🗒 **Note**, **Notifiche non lette** | Note dei docenti e comunicazioni da leggere |
 | 📣 **Eventi** | Eventi della classe e dello studente |
@@ -251,12 +251,13 @@ clicca sull'avviso e inserisci quella nuova: l'integrazione riparte da sola, sen
 </details>
 
 <details>
-<summary><b>Non vedo il sensore "Media", oppure è <code>unknown</code>.</b></summary>
+<summary><b>Non vedo il sensore "Media".</b></summary>
 
 <br>
 
 Alla scuola primaria i voti sono giudizi ("Intermedio", "Avanzato"…) e non fanno media: il
-sensore non viene creato. Negli altri casi è `unknown` finché non ci sono voti.
+sensore non viene creato. Negli altri casi compare da solo al primo voto numerico, senza
+riavviare Home Assistant.
 
 </details>
 

@@ -110,6 +110,45 @@ async def test_votes_entities(hass: HomeAssistant, mock_api):
     assert len(giulia_last.attributes["voti_ultimo_giorno"]) == 2
 
 
+async def test_average_appears_with_first_numeric_vote(hass: HomeAssistant, mock_api):
+    """Senza voti nessun sensore "Media": compare al primo voto che fa media."""
+    from .conftest import votes_for
+
+    mock_api.get_votes.side_effect = lambda student_id: (
+        [] if student_id == 101 else votes_for(student_id)
+    )
+    entry = await _setup(hass)
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("sensor", DOMAIN, "101_average") is None
+
+    # arriva un giudizio della primaria: ancora niente media
+    mock_api.get_votes.side_effect = lambda student_id: votes_for(102)
+    coordinator = entry.runtime_data.coordinators[101]
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert registry.async_get_entity_id("sensor", DOMAIN, "101_average") is None
+
+    # arriva un voto numerico: il sensore viene creato senza riavviare
+    mock_api.get_votes.side_effect = votes_for
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(_entity_id(hass, "sensor", "101_average")).state == "7.5"
+
+    # aggiornamenti successivi non lo duplicano
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert (
+        len(
+            [
+                e
+                for e in er.async_entries_for_config_entry(registry, entry.entry_id)
+                if e.unique_id == "101_average"
+            ]
+        )
+        == 1
+    )
+
+
 async def test_no_repeated_attributes_and_diagnostic_timestamp(hass: HomeAssistant, mock_api):
     await _setup(hass)
 
