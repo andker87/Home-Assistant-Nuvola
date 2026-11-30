@@ -2,25 +2,46 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import re
+import time
 from unittest.mock import AsyncMock
 
 import pytest
 from aioresponses import aioresponses
 
-from custom_components.nuvola.api import NuvolaApi, NuvolaApiError, NuvolaAuthError
+from custom_components.nuvola.api import (
+    NuvolaApi,
+    NuvolaApiError,
+    NuvolaAuthError,
+)
 from custom_components.nuvola.const import API_BASE
 
 STUDENTS_URL = API_BASE + "/alunni"
+
+
+def make_jwt(name: str, expires_in: float = 1800) -> str:
+    """JWT finto con il solo campo exp (la firma non viene verificata)."""
+    payload = {"exp": time.time() + expires_in, "nome": name}
+    body = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
+    return f"eyJhbGciOiJSUzI1NiJ9.{body}.firma"
+
+
 COUNT_URL = re.compile(re.escape(API_BASE + "/alunno/101/notifiche/conteggio") + r".*")
 
 
 @pytest.fixture
 async def api(hass):
-    """Client già autenticato: il login web viene sostituito da un mock."""
+    """Client già autenticato: il login completo viene sostituito da un mock."""
     client = NuvolaApi(hass, "utente", "password")
-    client.jwt = "ey.token.iniziale"
-    client.login = AsyncMock()
+    client._set_tokens("ey.token.iniziale", None)
+    client._jwt_expires_at = time.time() + 1800
+
+    async def fake_login():
+        client._set_tokens(make_jwt("rinnovato"), None)
+
+    client._login_unlocked = AsyncMock(side_effect=fake_login)
     yield client
     await client.close()
 
@@ -84,41 +105,36 @@ async def test_request_sends_bearer_token(api, mocked):
 
 
 async def test_logs_in_when_no_token(api, mocked):
-    api.jwt = None
-
-    async def fake_login():
-        api.jwt = "ey.nuovo"
-
-    api.login.side_effect = fake_login
+    api._clear_tokens()
     mocked.get(STUDENTS_URL, payload=[])
 
     await api.get_students()
-    api.login.assert_awaited_once()
+    api._login_unlocked.assert_awaited_once()
+
+
+async def test_logs_in_again_when_token_expires(api, mocked):
+    api._jwt_expires_at = time.time() + 30  # meno del margine di un minuto
+    mocked.get(STUDENTS_URL, payload=[])
+
+    await api.get_students()
+    api._login_unlocked.assert_awaited_once()
 
 
 async def test_401_triggers_one_relogin(api, mocked):
-    async def fake_login():
-        api.jwt = "ey.rinnovato"
-
-    api.login.side_effect = fake_login
     mocked.get(STUDENTS_URL, status=401)
     mocked.get(STUDENTS_URL, payload=[{"id": 101}])
 
     assert await api.get_students() == [{"id": 101}]
-    api.login.assert_awaited_once()
+    api._login_unlocked.assert_awaited_once()
 
 
 async def test_repeated_401_does_not_loop(api, mocked):
-    async def fake_login():
-        api.jwt = "ey.rinnovato"
-
-    api.login.side_effect = fake_login
     mocked.get(STUDENTS_URL, status=401)
     mocked.get(STUDENTS_URL, status=401)
 
     with pytest.raises(NuvolaApiError, match="HTTP 401"):
         await api.get_students()
-    api.login.assert_awaited_once()
+    api._login_unlocked.assert_awaited_once()
 
 
 @pytest.mark.parametrize(

@@ -12,7 +12,12 @@ Manu-Nat e attinge ad altri progetti della community: vedi [NOTICE.md](NOTICE.md
 
 ## Funzioni
 
-- Accesso con **username e password** Nuvola.
+- Accesso con **username e password** Nuvola, con due metodi in automatico:
+  1. il login usato dall'app ufficiale, con rinnovo del token ogni 30 minuti senza rifare
+     l'accesso completo;
+  2. se non funziona, il login del sito web.
+
+  Il metodo che funziona viene ricordato e riprovato per primo.
 - **Da 1 a 5 studenti** per account; un dispositivo per ogni studente.
 - Sensori per studente: media, ultimo voto, numero voti, assenze, assenze non giustificate, ritardi,
   uscite anticipate, note, notifiche non lette, compiti di oggi e dei prossimi giorni, eventi/avvisi,
@@ -63,7 +68,9 @@ content: >
 
 ## Limiti noti
 
-- Non sono supportati la verifica a due passaggi (OTP) né l'accesso con SPID/CIE.
+- Non sono supportati la verifica a due passaggi (OTP) né l'accesso con SPID/CIE. Se la tua
+  scuola permette sul sito solo SPID/CIE ma ti ha dato anche username e password per l'app,
+  il login "app" potrebbe funzionare lo stesso: non è garantito.
 - Quando Nuvola chiede di **cambiare la password** (scadenza periodica) l'accesso si interrompe:
   cambiala sul sito e aggiornala nell'integrazione.
 - I sensori "Media" e "Ultimo voto" sono `unknown` finché non ci sono voti nel periodo corrente.
