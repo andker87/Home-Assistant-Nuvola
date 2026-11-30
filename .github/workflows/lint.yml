@@ -21,12 +21,13 @@ jobs:
         with:
           args: format --check
 
-  changelog:
-    name: Changelog
+  release-notes:
+    name: Versione e note
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Versione valida e sezione nel CHANGELOG
+      - name: Versione valida e note di rilascio presenti
         run: |
-          scripts/release_info.sh
-          scripts/changelog_section.sh "$(jq -r .version custom_components/nuvola/manifest.json)" > /dev/null
+          version=$(jq -r .version custom_components/nuvola/manifest.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta[0-9]+)?$ ]] || { echo "Versione $version non valida: usa 1.2.3 oppure 1.2.3-beta1"; exit 1; }
+          [ -s ".github/release-notes/$version.md" ] || { echo "Mancano le note .github/release-notes/$version.md"; exit 1; }
