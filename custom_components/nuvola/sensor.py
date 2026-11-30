@@ -11,6 +11,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
 )
 from homeassistant.const import EntityCategory
+from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 from .entity import NuvolaEntity
@@ -147,8 +148,9 @@ SENSORS: tuple[NuvolaSensorDescription, ...] = (
         icon="mdi:school",
         value_fn=_average,
         attrs_fn=_subject_attrs,
-        # Alla primaria i voti sono giudizi: la media non esiste.
-        exists_fn=lambda data: data.get("has_average", True),
+        # Solo con almeno un voto che fa media (non alla primaria, dove i voti
+        # sono giudizi). Se arriva più tardi, il sensore viene creato allora.
+        exists_fn=lambda data: data.get("has_average", False),
     ),
     NuvolaSensorDescription(
         key="last_vote",
@@ -257,9 +259,32 @@ class NuvolaSensor(NuvolaEntity, SensorEntity):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities(
-        NuvolaSensor(coordinator, description)
-        for coordinator in entry.runtime_data.coordinators.values()
-        for description in SENSORS
-        if description.exists_fn(coordinator.data)
-    )
+    for coordinator in entry.runtime_data.coordinators.values():
+        async_add_entities(
+            NuvolaSensor(coordinator, description)
+            for description in SENSORS
+            if description.exists_fn(coordinator.data)
+        )
+        _add_later(entry, coordinator, async_add_entities)
+
+
+def _add_later(entry, coordinator, async_add_entities) -> None:
+    """Crea i sensori che non avevano ancora senso al primo avvio.
+
+    Esempio: la "Media" compare al primo voto numerico, senza riavviare e
+    senza lasciare entità orfane per chi ha solo giudizi.
+    """
+    pending = [d for d in SENSORS if not d.exists_fn(coordinator.data)]
+    if not pending:
+        return
+
+    @callback
+    def _check() -> None:
+        ready = [d for d in pending if coordinator.data and d.exists_fn(coordinator.data)]
+        if not ready:
+            return
+        for description in ready:
+            pending.remove(description)
+        async_add_entities(NuvolaSensor(coordinator, d) for d in ready)
+
+    entry.async_on_unload(coordinator.async_add_listener(_check))
