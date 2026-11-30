@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
 
 from .api import NuvolaApi, NuvolaApiError, NuvolaAuthError, NuvolaInvalidCredentials
 from .const import (
@@ -23,6 +24,9 @@ from .coordinator import NuvolaCoordinator
 class NuvolaRuntime:
     api: NuvolaApi
     coordinators: dict[int, NuvolaCoordinator]
+
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
