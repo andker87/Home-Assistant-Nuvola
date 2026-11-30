@@ -1,117 +1,58 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+)
+from homeassistant.const import EntityCategory
+from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
-from .coordinator import NuvolaCoordinator
+from .entity import NuvolaEntity
+
+# Attributi grandi: visibili nell'interfaccia ma non salvati nella cronologia.
+_UNRECORDED = frozenset({"elenco", "materie", "da_pagare", "voti_ultimo_giorno", "compiti"})
 
 
-def _device_info(coordinator):
-    student = coordinator.data["student"]
+def today_iso() -> str:
+    """Oggi secondo il fuso orario di Home Assistant."""
+    return dt_util.now().date().isoformat()
+
+
+# --- Voti ----------------------------------------------------------------------
+
+
+def _average(data):
+    stats = data["stats"]
+    if stats.get("average_subjects") is not None:
+        return stats["average_subjects"]
+    return stats.get("average_votes")
+
+
+def _subject_attrs(data):
     return {
-        "identifiers": {(DOMAIN, str(coordinator.student_id))},
-        "name": f"Nuvola - {student.get('nomeCompleto', 'Studente')}",
-        "manufacturer": "Madisoft",
-        "model": "Registro elettronico",
+        "materie": [
+            {
+                "materia": x.get("materia") or x.get("nomeMateria"),
+                "media": x.get("media"),
+                "voti": x.get("voti", []),
+            }
+            for x in data.get("subjects", [])
+        ]
     }
 
 
-_SCHOOL_KEY_HINTS = ("scuola", "plesso", "istituto")
-_NAME_KEYS = ("nome", "descrizione", "denominazione", "nomeCompleto", "label")
-
-
-def _text_of(value: Any, depth: int = 0) -> str | None:
-    """Return a readable name from a string / dict / list value."""
-    if isinstance(value, str):
-        value = value.strip()
-        return value or None
-    if depth > 2:
-        return None
-    if isinstance(value, dict):
-        for key in _NAME_KEYS:
-            text = _text_of(value.get(key), depth + 1)
-            if text:
-                return text
-    if isinstance(value, list):
-        for item in value:
-            text = _text_of(item, depth + 1)
-            if text:
-                return text
-    return None
-
-
-def _school_name(student: dict[str, Any]) -> str | None:
-    """Find the school name, wherever the API puts it."""
-    # exact key first, then any key that looks like school/plesso/istituto
-    text = _text_of(student.get("scuola"))
-    if text:
-        return text
-    for key, value in student.items():
-        if any(hint in str(key).lower() for hint in _SCHOOL_KEY_HINTS):
-            text = _text_of(value)
-            if text:
-                return text
-    # one level deeper (e.g. classe: {"scuola": {...}})
-    for value in student.values():
-        if isinstance(value, dict):
-            for key, inner in value.items():
-                if any(hint in str(key).lower() for hint in _SCHOOL_KEY_HINTS):
-                    text = _text_of(inner)
-                    if text:
-                        return text
-    return None
-
-
-def _attrs(coordinator):
-    data = coordinator.data
-    student = data["student"]
-    return {
-        "studente": student.get("nomeCompleto")
-        or f"{student.get('nome', '')} {student.get('cognome', '')}".strip(),
-        "classe": student.get("classe"),
-        "scuola": _school_name(student),
-        "periodo_corrente": (data.get("current_period") or {}).get("nome"),
-        "ultimo_aggiornamento": data.get("last_update"),
-    }
-
-
-class NuvolaSensor(CoordinatorEntity[NuvolaCoordinator], SensorEntity):
-    _attr_has_entity_name = True
-
-    def __init__(self, coordinator, key, name, icon, value_fn, attrs_fn=None):
-        super().__init__(coordinator)
-        self._key = key
-        self._attr_name = name
-        self._attr_icon = icon
-        self._value_fn = value_fn
-        self._attrs_fn = attrs_fn
-        self._attr_unique_id = f"{coordinator.student_id}_{key}"
-        self._attr_device_info = _device_info(coordinator)
-
-    @property
-    def native_value(self):
-        return self._value_fn(self.coordinator.data)
-
-    @property
-    def extra_state_attributes(self):
-        attrs = _attrs(self.coordinator)
-        if self._attrs_fn:
-            attrs.update(self._attrs_fn(self.coordinator.data))
-        return attrs
-
-
-def _latest_vote(data):
+def _last_vote(data):
     vote = data.get("last_vote")
-    if not vote:
-        return None
-    return vote.get("valutazione", vote.get("valore"))
+    return vote.get("valutazione") if vote else None
 
 
-def _latest_vote_attrs(data):
+def _last_vote_attrs(data):
     vote = data.get("last_vote") or {}
     return {
         "data": vote.get("data"),
@@ -119,41 +60,16 @@ def _latest_vote_attrs(data):
         "docente": vote.get("docente"),
         "descrizione": vote.get("descrizione"),
         "tipo": vote.get("tipo"),
+        "voti_ultimo_giorno": data.get("last_day_votes", []),
     }
 
 
-def _homework_today(data):
-    from datetime import date
-
-    return sum(1 for x in data.get("homework", []) if x.get("_date") == date.today().isoformat())
+# --- Compiti -------------------------------------------------------------------
 
 
-def _homework_attrs(data):
-    items = data.get("homework", [])
-    return {
-        "elenco": [
-            {
-                "data": x.get("_date"),
-                "materia": x.get("materia"),
-                "descrizione": x.get("descrizione"),
-                "docente": x.get("docente"),
-            }
-            for x in items
-        ]
-    }
-
-
-def _subject_attrs(data):
-    return {
-        "materie": [
-            {
-                "materia": x.get("materia"),
-                "media": x.get("media"),
-                "voti": x.get("voti", []),
-            }
-            for x in data.get("subjects", [])
-        ]
-    }
+def _homework_today_list(data):
+    today = today_iso()
+    return [x for x in data.get("homework", []) if x["data"] == today]
 
 
 # --- Pagamenti ---------------------------------------------------------------
@@ -189,6 +105,7 @@ def _compact_payment(payment: dict[str, Any]) -> dict[str, Any]:
         "rata": payment.get("rata"),
         "scadenza": payment.get("dataScadenzaRata"),
         "importo": payment.get("importo"),
+        "importo_euro": _amount(payment),
         "stato": payment.get("statoPagamento"),
         "data_pagamento": payment.get("dataPagamento"),
         "pagabile_online": payment.get("pagabileOnline"),
@@ -213,115 +130,136 @@ def _payments_attrs(data):
     }
 
 
+# --- Entità --------------------------------------------------------------------
+
+
+@dataclass(frozen=True, kw_only=True)
+class NuvolaSensorDescription(SensorEntityDescription):
+    value_fn: Callable[[dict[str, Any]], Any]
+    attrs_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+    exists_fn: Callable[[dict[str, Any]], bool] = lambda data: True
+
+
+SENSORS: tuple[NuvolaSensorDescription, ...] = (
+    NuvolaSensorDescription(
+        key="average",
+        name="Media",
+        icon="mdi:school",
+        value_fn=_average,
+        attrs_fn=_subject_attrs,
+        # Alla primaria i voti sono giudizi: la media non esiste.
+        exists_fn=lambda data: data.get("has_average", True),
+    ),
+    NuvolaSensorDescription(
+        key="last_vote",
+        name="Ultimo voto",
+        icon="mdi:clipboard-text",
+        value_fn=_last_vote,
+        attrs_fn=_last_vote_attrs,
+    ),
+    NuvolaSensorDescription(
+        key="vote_count",
+        name="Numero voti",
+        icon="mdi:format-list-numbered",
+        value_fn=lambda d: len(d.get("votes", [])),
+    ),
+    NuvolaSensorDescription(
+        key="absence_count",
+        name="Assenze",
+        icon="mdi:calendar-remove",
+        value_fn=lambda d: d["stats"]["absence_count"],
+    ),
+    NuvolaSensorDescription(
+        key="late_count",
+        name="Ritardi",
+        icon="mdi:clock-alert-outline",
+        value_fn=lambda d: d["stats"]["late_count"],
+    ),
+    NuvolaSensorDescription(
+        key="exit_count",
+        name="Uscite anticipate",
+        icon="mdi:exit-run",
+        value_fn=lambda d: d["stats"]["exit_count"],
+    ),
+    NuvolaSensorDescription(
+        key="unjustified_count",
+        name="Assenze non giustificate",
+        icon="mdi:alert-circle-outline",
+        value_fn=lambda d: d["stats"]["unjustified_count"],
+    ),
+    NuvolaSensorDescription(
+        key="notes_count",
+        name="Note",
+        icon="mdi:alert",
+        value_fn=lambda d: len(d.get("notes", [])),
+    ),
+    NuvolaSensorDescription(
+        key="notifications",
+        name="Notifiche non lette",
+        icon="mdi:bell",
+        value_fn=lambda d: d.get("notifications", 0),
+    ),
+    NuvolaSensorDescription(
+        key="homework_today",
+        name="Compiti oggi",
+        icon="mdi:book-open-page-variant",
+        value_fn=lambda d: len(_homework_today_list(d)),
+        attrs_fn=lambda d: {"elenco": _homework_today_list(d)},
+    ),
+    NuvolaSensorDescription(
+        key="homework_next_days",
+        name="Compiti prossimi giorni",
+        icon="mdi:book-clock",
+        value_fn=lambda d: len(d.get("homework", [])),
+        attrs_fn=lambda d: {"elenco": d.get("homework", [])},
+    ),
+    NuvolaSensorDescription(
+        key="events",
+        name="Eventi",
+        icon="mdi:calendar-star",
+        value_fn=lambda d: len(d.get("events", [])),
+        attrs_fn=lambda d: {"elenco": d.get("events", [])},
+    ),
+    NuvolaSensorDescription(
+        key="payments",
+        name="Pagamenti da pagare",
+        icon="mdi:cash-clock",
+        value_fn=_payments_due,
+        attrs_fn=_payments_attrs,
+    ),
+    NuvolaSensorDescription(
+        key="last_update",
+        name="Ultimo aggiornamento",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.get("last_update"),
+    ),
+)
+
+
+class NuvolaSensor(NuvolaEntity, SensorEntity):
+    entity_description: NuvolaSensorDescription
+    _unrecorded_attributes = _UNRECORDED
+
+    def __init__(self, coordinator, description: NuvolaSensorDescription) -> None:
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+
+    @property
+    def native_value(self):
+        return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self):
+        if self.entity_description.attrs_fn is None:
+            return None
+        return self.entity_description.attrs_fn(self.coordinator.data)
+
+
 async def async_setup_entry(hass, entry, async_add_entities):
-    runtime = entry.runtime_data
-    entities = []
-
-    for coordinator in runtime.coordinators.values():
-        entities.extend(
-            [
-                NuvolaSensor(
-                    coordinator,
-                    "average",
-                    "Media",
-                    "mdi:school",
-                    lambda d: (
-                        d["stats"].get("average_subjects")
-                        if d["stats"].get("average_subjects") is not None
-                        else d["stats"].get("average_votes")
-                    ),
-                    lambda d: _subject_attrs(d),
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "last_vote",
-                    "Ultimo voto",
-                    "mdi:clipboard-text",
-                    _latest_vote,
-                    _latest_vote_attrs,
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "vote_count",
-                    "Numero voti",
-                    "mdi:format-list-numbered",
-                    lambda d: len(d.get("votes", [])),
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "absence_count",
-                    "Assenze",
-                    "mdi:calendar-remove",
-                    lambda d: d["stats"]["absence_count"],
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "late_count",
-                    "Ritardi",
-                    "mdi:clock-alert-outline",
-                    lambda d: d["stats"]["late_count"],
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "exit_count",
-                    "Uscite anticipate",
-                    "mdi:exit-run",
-                    lambda d: d["stats"]["exit_count"],
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "unjustified_count",
-                    "Assenze non giustificate",
-                    "mdi:alert-circle-outline",
-                    lambda d: d["stats"]["unjustified_count"],
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "notes_count",
-                    "Note",
-                    "mdi:alert",
-                    lambda d: len(d.get("notes", [])),
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "notifications",
-                    "Notifiche non lette",
-                    "mdi:bell",
-                    lambda d: d.get("notifications", 0),
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "homework_today",
-                    "Compiti oggi",
-                    "mdi:book-open-page-variant",
-                    _homework_today,
-                    _homework_attrs,
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "homework_next_days",
-                    "Compiti prossimi giorni",
-                    "mdi:book-clock",
-                    lambda d: len(d.get("homework", [])),
-                    _homework_attrs,
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "events",
-                    "Eventi",
-                    "mdi:calendar-star",
-                    lambda d: len(d.get("events", [])),
-                    lambda d: {"elenco": d.get("events", [])},
-                ),
-                NuvolaSensor(
-                    coordinator,
-                    "payments",
-                    "Pagamenti da pagare",
-                    "mdi:cash-clock",
-                    _payments_due,
-                    _payments_attrs,
-                ),
-            ]
-        )
-
-    async_add_entities(entities)
+    async_add_entities(
+        NuvolaSensor(coordinator, description)
+        for coordinator in entry.runtime_data.coordinators.values()
+        for description in SENSORS
+        if description.exists_fn(coordinator.data)
+    )

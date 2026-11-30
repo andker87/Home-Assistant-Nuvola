@@ -89,6 +89,64 @@ def _payment_belongs_to_student(
     return bool(payment_name and payment_name == student_name)
 
 
+def _text(value: Any) -> str:
+    """Testo di un campo che può essere stringa o lista di stringhe."""
+    if value is None:
+        return ""
+    if isinstance(value, list):
+        return "\n".join(str(part).strip() for part in value if str(part).strip())
+    return str(value).strip()
+
+
+def homework_entry(item: dict[str, Any], day: date) -> dict[str, Any]:
+    """Compito nel formato esposto dalle entità."""
+    assigned = _date(item.get("dataAssegnazione"))
+    attachments = item.get("allegati")
+    return {
+        "data": day.isoformat(),
+        "materia": item.get("materia") or item.get("nomeMateria"),
+        "descrizione": _text(item.get("descrizioneCompito") or item.get("descrizione")),
+        "docente": item.get("docente"),
+        "assegnato_il": assigned.isoformat() if assigned else None,
+        "allegati": len(attachments) if isinstance(attachments, list) else 0,
+    }
+
+
+def vote_entry(vote: dict[str, Any]) -> dict[str, Any]:
+    """Voto nel formato esposto dalle entità."""
+    return {
+        "data": vote.get("data"),
+        "materia": vote.get("nomeMateria") or vote.get("materia"),
+        "valutazione": vote.get("valutazione", vote.get("valore")),
+        "tipo": vote.get("tipologia") or vote.get("tipo"),
+        "docente": vote.get("docente"),
+        "descrizione": vote.get("descrizione"),
+    }
+
+
+def _vote_number(vote: dict[str, Any]) -> float | None:
+    """Valore numerico di un voto che fa media, altrimenti None.
+
+    Alla primaria i voti sono giudizi ("Intermedio", "Avanzato"...) con
+    faMedia false: non entrano nella media.
+    """
+    if vote.get("faMedia") is False:
+        return None
+    for key in ("valutazioneMatematica", "valore", "valutazione"):
+        number = _num(vote.get(key))
+        if number is not None and 0 < number <= 10:
+            return number
+    return None
+
+
+def student_name(student: dict[str, Any]) -> str:
+    return str(
+        student.get("nomeCompleto")
+        or f"{student.get('nome', '')} {student.get('cognome', '')}".strip()
+        or f"Studente {student.get('id', '')}"
+    )
+
+
 class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass, api: NuvolaApi, student_id: int) -> None:
         self.api = api
@@ -97,7 +155,7 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         super().__init__(
             hass,
             _LOGGER,
-            name="Nuvola Madisoft",
+            name=f"Nuvola studente {student_id}",
             update_interval=timedelta(minutes=UPDATE_INTERVAL_MINUTES),
         )
 
@@ -153,10 +211,7 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     )
                     continue
 
-                for item in items:
-                    item = dict(item)
-                    item["_date"] = day.isoformat()
-                    homework.append(item)
+                homework.extend(homework_entry(item, day) for item in items)
 
             events: list[dict[str, Any]] = []
             for endpoint in (
@@ -182,29 +237,29 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             visible_votes = [vote for vote in votes if vote.get("visibile", True) is not False]
 
             numeric_votes = [
-                number
-                for number in (
-                    _num(vote.get("valore", vote.get("valutazione"))) for vote in visible_votes
-                )
-                if number is not None and 0 <= number <= 10
+                number for number in (_vote_number(vote) for vote in visible_votes) if number
             ]
 
             averages = []
             for subject in subjects:
                 number = _num(subject.get("media"))
-                if number is not None:
+                if number is not None and 0 < number <= 10:
                     averages.append(number)
 
-            last_vote = None
-            dated_votes = []
-            for vote in visible_votes:
-                vote_date = _date(vote.get("data"))
-                if vote_date:
-                    dated_votes.append((vote_date, vote))
-
-            if dated_votes:
-                dated_votes.sort(key=lambda item: item[0], reverse=True)
-                last_vote = dated_votes[0][1]
+            # Nuvola restituisce i voti dal più recente: a parità di data vale
+            # l'ordine dell'API (il sort è stabile).
+            dated_votes = [
+                (vote_date, vote)
+                for vote in visible_votes
+                if (vote_date := _date(vote.get("data"))) is not None
+            ]
+            dated_votes.sort(key=lambda item: item[0], reverse=True)
+            last_vote = vote_entry(dated_votes[0][1]) if dated_votes else None
+            last_day = dated_votes[0][0] if dated_votes else None
+            last_day_votes = [vote_entry(vote) for day, vote in dated_votes if day == last_day]
+            averaging = any(vote.get("faMedia") is not False for vote in visible_votes) or (
+                not visible_votes
+            )
 
             absence_count = sum(
                 1 for item in absences if str(item.get("tipo", "")).lower() == "assenza"
@@ -238,7 +293,9 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "unjustified_count": unjustified_count,
                 },
                 "last_vote": last_vote,
-                "last_update": dt_util.now().isoformat(),
+                "last_day_votes": last_day_votes,
+                "has_average": averaging,
+                "last_update": dt_util.utcnow(),
             }
 
         except NuvolaApiError as err:

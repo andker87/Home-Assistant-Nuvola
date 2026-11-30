@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -45,18 +47,106 @@ async def test_homework_entities_per_student(hass: HomeAssistant, mock_api):
     assert marco_next.state == "3"
     assert giulia_today.state == "0"
     assert giulia_next.state == "1"
+    # "Compiti oggi" elenca solo i compiti di oggi
+    assert [c["materia"] for c in marco_today.attributes["elenco"]] == ["Matematica", "Italiano"]
+    assert marco_today.attributes["elenco"][0]["descrizione"] == (
+        "Pag. 12 es. 1-5\nRipassare le tabelline"
+    )
     assert giulia_next.attributes["elenco"] == [
         {
             "data": "2026-12-02",
             "materia": "Storia",
             "descrizione": "Ripassare i Romani",
             "docente": "Gialli",
+            "assegnato_il": "2026-11-28",
+            "allegati": 0,
         }
     ]
 
-    assert hass.states.get(_entity_id(hass, "binary_sensor", "101_homework_today")).state == "on"
+    marco_bin = hass.states.get(_entity_id(hass, "binary_sensor", "101_homework_today"))
+    assert marco_bin.state == "on"
+    assert len(marco_bin.attributes["compiti"]) == 2
     assert hass.states.get(_entity_id(hass, "binary_sensor", "102_homework_today")).state == "off"
-    assert hass.states.get(_entity_id(hass, "calendar", "101_calendar")) is not None
+
+
+async def test_today_follows_home_assistant_timezone(hass: HomeAssistant, mock_api, freezer):
+    """Alle 00:30 in Italia è già il giorno dopo, anche se in UTC no."""
+    await hass.config.async_set_time_zone("Europe/Rome")
+    freezer.move_to("2026-11-30 23:30:00+00:00")
+    await _setup(hass)
+
+    marco_today = hass.states.get(_entity_id(hass, "sensor", "101_homework_today"))
+    assert marco_today.state == "2"
+
+
+async def test_device_named_after_student(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+    devices = dr.async_get(hass)
+
+    marco = devices.async_get_device(identifiers={(DOMAIN, "101")})
+    giulia = devices.async_get_device(identifiers={(DOMAIN, "102")})
+    assert marco.name == "Nuvola - Marco Rossi"
+    assert giulia.name == "Nuvola - Giulia Rossi"
+    assert _entity_id(hass, "sensor", "101_homework_today") == (
+        "sensor.nuvola_marco_rossi_compiti_oggi"
+    )
+
+
+async def test_votes_entities(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+
+    last = hass.states.get(_entity_id(hass, "sensor", "101_last_vote"))
+    assert last.state == "7½"
+    assert last.attributes["materia"] == "Italiano"
+    assert last.attributes["tipo"] == "ORALE"
+    assert hass.states.get(_entity_id(hass, "sensor", "101_average")).state == "7.5"
+
+    # Giulia è alla primaria: niente sensore "Media", ultimo voto con materia
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("sensor", DOMAIN, "102_average") is None
+    giulia_last = hass.states.get(_entity_id(hass, "sensor", "102_last_vote"))
+    assert giulia_last.state == "Intermedio"
+    assert giulia_last.attributes["materia"] == "GEOGRAFIA"
+    assert len(giulia_last.attributes["voti_ultimo_giorno"]) == 2
+
+
+async def test_no_repeated_attributes_and_diagnostic_timestamp(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+
+    absences = hass.states.get(_entity_id(hass, "sensor", "101_absence_count"))
+    assert "ultimo_aggiornamento" not in absences.attributes
+    assert "studente" not in absences.attributes
+
+    updated_id = _entity_id(hass, "sensor", "101_last_update")
+    assert er.async_get(hass).async_get(updated_id).entity_category is EntityCategory.DIAGNOSTIC
+    assert hass.states.get(updated_id).state.startswith("2026-12-01T")
+
+
+async def test_calendar_all_day_events(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+    calendar_id = _entity_id(hass, "calendar", "101_calendar")
+
+    result = await hass.services.async_call(
+        "calendar",
+        "get_events",
+        {"start_date_time": "2026-12-01 00:00:00", "end_date_time": "2026-12-03 00:00:00"},
+        target={"entity_id": calendar_id},
+        blocking=True,
+        return_response=True,
+    )
+    events = result[calendar_id]["events"]
+
+    assert [(e["start"], e["end"], e["summary"]) for e in events] == [
+        ("2026-12-01", "2026-12-02", "Compiti: Italiano"),
+        ("2026-12-01", "2026-12-02", "Compiti: Matematica"),
+        ("2026-12-02", "2026-12-03", "Compiti: Inglese"),
+    ]
+    matematica = events[1]
+    assert matematica["description"] == (
+        "Pag. 12 es. 1-5\nRipassare le tabelline\n\nDocente: Bianchi"
+        "\n\nAssegnato il 28/11/2026\n\nAllegati: 1 (vedi Nuvola)"
+    )
+    assert "location" not in matematica
 
 
 async def test_unload_closes_session(hass: HomeAssistant, mock_api):

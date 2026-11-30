@@ -34,7 +34,7 @@ async def test_homework_collected_by_day(hass: HomeAssistant):
     api = make_api_mock()
     data = await NuvolaCoordinator(hass, api, 101)._async_update_data()
 
-    assert [(h["_date"], h["materia"]) for h in data["homework"]] == [
+    assert [(h["data"], h["materia"]) for h in data["homework"]] == [
         ("2026-12-01", "Matematica"),
         ("2026-12-01", "Italiano"),
         ("2026-12-02", "Inglese"),
@@ -42,6 +42,22 @@ async def test_homework_collected_by_day(hass: HomeAssistant):
     # 14 giorni di compiti, una chiamata per giorno, data nel formato gg-mm-aaaa
     assert api.get_homework.await_count == 14
     assert api.get_homework.await_args_list[0].args == (101, "01-12-2026")
+
+
+async def test_homework_text_and_details(hass: HomeAssistant):
+    """Il testo è in descrizioneCompito, una lista di stringhe."""
+    data = await NuvolaCoordinator(hass, make_api_mock(), 101)._async_update_data()
+
+    assert data["homework"][0] == {
+        "data": "2026-12-01",
+        "materia": "Matematica",
+        "descrizione": "Pag. 12 es. 1-5\nRipassare le tabelline",
+        "docente": "Bianchi",
+        "assegnato_il": "2026-11-28",
+        "allegati": 1,
+    }
+    assert data["homework"][1]["descrizione"] == "Leggere il cap. 3"
+    assert data["homework"][1]["allegati"] == 0
 
 
 async def test_homework_day_failure_is_skipped(hass: HomeAssistant):
@@ -62,16 +78,52 @@ async def test_homework_day_failure_is_skipped(hass: HomeAssistant):
 async def test_stats(hass: HomeAssistant):
     data = await NuvolaCoordinator(hass, make_api_mock(), 101)._async_update_data()
 
-    # il voto non visibile (6) è escluso
-    assert len(data["votes"]) == 2
-    assert data["stats"]["average_votes"] == 7.75
+    # il voto non visibile (Scienze) è escluso
+    assert len(data["votes"]) == 3
+    assert data["stats"]["average_votes"] == 8.17
     assert data["stats"]["average_subjects"] == 7.5
-    assert data["last_vote"]["materia"] == "Italiano"
+    assert data["has_average"] is True
     assert data["stats"]["absence_count"] == 2
     assert data["stats"]["late_count"] == 1
     assert data["stats"]["exit_count"] == 1
     assert data["stats"]["unjustified_count"] == 1
     assert data["notifications"] == 3
+
+
+async def test_last_vote_uses_api_order_on_same_day(hass: HomeAssistant):
+    data = await NuvolaCoordinator(hass, make_api_mock(), 101)._async_update_data()
+
+    assert data["last_vote"] == {
+        "data": "2026-11-25",
+        "materia": "Italiano",
+        "valutazione": "7½",
+        "tipo": "ORALE",
+        "docente": "Bianchi",
+        "descrizione": "Verifica di italiano",
+    }
+    assert [v["materia"] for v in data["last_day_votes"]] == ["Italiano", "Storia"]
+
+
+async def test_primary_school_judgments_have_no_average(hass: HomeAssistant):
+    """Alla primaria i voti sono giudizi con faMedia false."""
+    data = await NuvolaCoordinator(hass, make_api_mock(), 102)._async_update_data()
+
+    assert data["has_average"] is False
+    assert data["stats"]["average_votes"] is None
+    assert data["last_vote"]["materia"] == "GEOGRAFIA"
+    assert data["last_vote"]["valutazione"] == "Intermedio"
+    assert [v["materia"] for v in data["last_day_votes"]] == ["GEOGRAFIA", "MATEMATICA"]
+
+
+async def test_student_without_votes(hass: HomeAssistant):
+    api = make_api_mock()
+    api.get_votes.side_effect = None
+    api.get_votes.return_value = []
+    data = await NuvolaCoordinator(hass, api, 101)._async_update_data()
+
+    assert data["last_vote"] is None
+    assert data["last_day_votes"] == []
+    assert data["has_average"] is True
 
 
 async def test_payments_filtered_by_student(hass: HomeAssistant):
