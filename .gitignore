@@ -5,3 +5,7 @@ __pycache__/
 .vscode/
 *.zip
 secrets.yaml
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
