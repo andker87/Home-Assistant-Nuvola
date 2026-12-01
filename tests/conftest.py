@@ -69,6 +69,66 @@ def homework_for(student_id: int, day: str) -> list[dict[str, Any]]:
     return data.get((student_id, day), [])
 
 
+def _topic(materia, docente, argomento, **extra):
+    """Argomento nella forma documentata di /argomento-lezione/elenco/{data}."""
+    return {
+        "id": 1,
+        "materia": materia,
+        "docente": docente,
+        "tipo": "Lezione ordinaria",
+        "nomeArgomento": argomento,
+        "annotazioni": None,
+        "descrizioneEstesa": None,
+        "compresenza": "",
+        "allegati": [],
+        "cofirme": [],
+        "video_youtube": [],
+        **extra,
+    }
+
+
+def lessons_for(student_id: int, day: str) -> list[dict[str, Any]]:
+    """Marco: due ore oggi (la seconda con due argomenti) e una ieri; Giulia nessuna."""
+    if student_id != 101:
+        return []
+    hours = {
+        TODAY_DDMMYYYY: [
+            {
+                "numeroOra": 1,
+                "inizioOra": "08:15",
+                "fineOra": "09:15",
+                "argomenti": [_topic("MATEMATICA", "VERDI LAURA", "Equazioni di primo grado")],
+            },
+            {
+                "numeroOra": 2,
+                "inizioOra": "09:15",
+                "fineOra": "10:15",
+                "argomenti": [
+                    _topic(
+                        "ITALIANO",
+                        "FERRARI DANIELA",
+                        "Lettura brano pag. 88",
+                        descrizioneEstesa=["Prima parte", "Seconda parte"],
+                        annotazioni="Portare il quaderno",
+                        allegati=[{"nome": "brano.pdf"}],
+                        video_youtube=["abc", "def"],
+                    ),
+                    _topic("INGLESE", "ROSSI ANNA", "Colours"),
+                ],
+            },
+        ],
+        "30-11-2026": [
+            {
+                "numeroOra": 1,
+                "inizioOra": "08:15",
+                "fineOra": "09:15",
+                "argomenti": [_topic("STORIA", "BIANCHI LUCA", "I Romani")],
+            },
+        ],
+    }.get(day)
+    return [{"classe": "3A", "classeId": 7, "ore": hours}] if hours else []
+
+
 def _vote(materia, valutazione, numero, data, fa_media=True, tipo="ORALE"):
     """Voto nella forma reale di /voti."""
     return {
@@ -131,6 +191,7 @@ def make_api_mock() -> MagicMock:
     api.get_notes = AsyncMock(return_value=[])
     api.get_notification_count = AsyncMock(return_value=3)
     api.get_homework = AsyncMock(side_effect=homework_for)
+    api.get_lessons = AsyncMock(side_effect=lessons_for)
     api.get_events = AsyncMock(return_value=[])
     api.get_payments = AsyncMock(
         return_value=[

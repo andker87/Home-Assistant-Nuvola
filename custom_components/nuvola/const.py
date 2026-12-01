@@ -13,6 +13,7 @@ MAX_STUDENTS = 5
 UPDATE_INTERVAL_MINUTES = 10
 REQUEST_TIMEOUT = 30
 COMPITI_DAYS = 14
+LESSON_DAYS = 5  # oggi e i 4 giorni precedenti
 
 PLATFORMS = ["sensor", "binary_sensor", "calendar"]
 
