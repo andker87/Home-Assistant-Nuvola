@@ -23,6 +23,7 @@ Legenda: ✅ fatto · 🔜 prossima · 🕒 più avanti · 🧪 serve un tester 
 | Voti | Ultimo voto, ultimi 10, **per materia** (anche giudizi della primaria), media dove numerica |
 | Assenze | Elenco con tipo, data e stato; non giustificate e ancora giustificabili |
 | Eventi e circolari | Non letti, provenienza, adesioni da dare |
+| Novità | **Eventi** di Home Assistant per nuovo voto, compito, evento e documento in bacheca, senza raffiche dopo un riavvio; sensore **Compiti assegnati oggi** |
 | Bacheche | Documenti non letti e adesioni in scadenza, dispositivo **Famiglia**, scoperta automatica |
 | Pagamenti | Da pagare, scaduti, esenti, conteggio per stato |
 | Accesso | Login da app con rinnovo, login web come ripiego, password scaduta gestita da Home Assistant |
@@ -31,15 +32,6 @@ Legenda: ✅ fatto · 🔜 prossima · 🕒 più avanti · 🧪 serve un tester 
 ---
 
 ## 🔜 Prossime
-
-### 📣 Eventi di Home Assistant per le novità
-Oggi per sapere che è arrivato qualcosa bisogna confrontare lo stato di un sensore. Meglio
-**entità evento** che scattano quando compare un nuovo voto, un nuovo compito assegnato, un nuovo
-documento in bacheca o una nuova circolare: pronte per notifiche e automazioni senza modelli.
-
-### 🆕 Compiti assegnati oggi
-Un sensore con i compiti **assegnati oggi** (anche se si consegnano più avanti), per la domanda
-"che compiti ci hanno dato oggi?". I dati ci sono già (`assegnato_il`).
 
 ### 🙈 Nascondere materie non didattiche
 Un'opzione per escludere dalle lezioni voci come "Servizio mensa", scelta dall'utente perché ogni

@@ -108,6 +108,11 @@ def _homework_today_list(data):
     return [x for x in data.get("homework", []) if x["data"] == today]
 
 
+def _homework_assigned_today(data):
+    today = today_iso()
+    return [x for x in data.get("homework", []) if x.get("assegnato_il") == today]
+
+
 # --- Pagamenti ---------------------------------------------------------------
 
 # Stati che NON sono "da pagare": pagato, annullato, rimborso, tutti gli "esente".
@@ -331,6 +336,13 @@ SENSORS: tuple[NuvolaSensorDescription, ...] = (
         icon="mdi:book-open-page-variant",
         value_fn=lambda d: len(_homework_today_list(d)),
         attrs_fn=lambda d: {"elenco": _homework_today_list(d)},
+    ),
+    NuvolaSensorDescription(
+        key="homework_assigned_today",
+        name="Compiti assegnati oggi",
+        icon="mdi:book-plus",
+        value_fn=lambda d: len(_homework_assigned_today(d)),
+        attrs_fn=lambda d: {"elenco": _homework_assigned_today(d)},
     ),
     NuvolaSensorDescription(
         key="homework_next_days",

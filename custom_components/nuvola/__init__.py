@@ -22,6 +22,7 @@ from .const import (
     PLATFORMS,
 )
 from .coordinator import NuvolaCoordinator, NuvolaFamilyCoordinator
+from .novita import NewsTracker
 
 
 @dataclass
@@ -29,6 +30,7 @@ class NuvolaRuntime:
     api: NuvolaApi
     coordinators: dict[int, NuvolaCoordinator]
     family: NuvolaFamilyCoordinator | None = None
+    tracker: NewsTracker | None = None
 
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -95,11 +97,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if new_data != entry.data:
         hass.config_entries.async_update_entry(entry, data=new_data)
 
+    tracker = NewsTracker(hass, entry.entry_id)
+    await tracker.async_load()
+
     coordinators: dict[int, NuvolaCoordinator] = {}
     try:
         homework_days = int(entry.options.get(CONF_HOMEWORK_DAYS, DEFAULT_HOMEWORK_DAYS))
         for student_id in student_ids:
-            coordinator = NuvolaCoordinator(hass, api, student_id, homework_days)
+            coordinator = NuvolaCoordinator(hass, api, student_id, homework_days, tracker)
             await coordinator.async_config_entry_first_refresh()
             coordinators[student_id] = coordinator
     except Exception:
@@ -112,10 +117,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         api,
         student_ids,
         int(entry.options.get(CONF_BOARD_DOCUMENTS, DEFAULT_BOARD_DOCUMENTS)),
+        tracker,
     )
     await family.async_refresh()
 
-    entry.runtime_data = NuvolaRuntime(api=api, coordinators=coordinators, family=family)
+    entry.runtime_data = NuvolaRuntime(
+        api=api, coordinators=coordinators, family=family, tracker=tracker
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -143,3 +151,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             unique_id=(entry.unique_id.split(":", 1)[0] if entry.unique_id else None),
         )
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Se l'integrazione viene rimossa, si dimentica anche cosa era già stato visto."""
+    await NewsTracker(hass, entry.entry_id).async_remove()

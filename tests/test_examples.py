@@ -182,3 +182,35 @@ async def test_strike_automation(hass: HomeAssistant, mock_api):
     assert _render(hass, automation["conditions"][0]["value_template"], trigger=trigger) == "True"
     message = _render(hass, automation["actions"][0]["data"]["message"], trigger=trigger)
     assert message == "Sciopero del 4 dicembre"
+
+
+def _event_state(event_type, **attributes):
+    from homeassistant.core import State
+
+    return State("event.x", "2026-12-01T08:00:00+00:00", {"event_type": event_type, **attributes})
+
+
+async def test_news_automation(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+    automation = _load(EXAMPLES / "automazioni" / "nuovo-voto.yaml")
+    trigger = {
+        "to_state": _event_state("nuovo_voto", testo="Arte: 10", materia="Arte"),
+    }
+    assert _render(hass, automation["actions"][0]["data"]["title"], trigger=trigger) == (
+        "📝 Nuovo voto"
+    )
+    assert _render(hass, automation["actions"][0]["data"]["message"], trigger=trigger) == "Arte: 10"
+    trigger["to_state"] = _event_state("nuovo_compito", testo="Compiti di Musica per il 2026-12-02")
+    assert _render(hass, automation["actions"][0]["data"]["title"], trigger=trigger) == (
+        "📚 Nuovo compito"
+    )
+
+
+async def test_new_document_automation(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+    automation = _load(EXAMPLES / "automazioni" / "nuovo-documento.yaml")
+    trigger = {"to_state": _event_state("nuovo_documento", testo="Gita al museo")}
+    assert (
+        _render(hass, automation["actions"][0]["data"]["message"], trigger=trigger)
+        == "Gita al museo"
+    )

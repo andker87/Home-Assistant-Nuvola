@@ -1,0 +1,13 @@
+# Una notifica quando in bacheca compare un nuovo documento.
+alias: Nuovo documento in bacheca
+triggers:
+  - trigger: state
+    entity_id: event.nuvola_famiglia_novita_bacheche
+    not_from:
+      - unavailable
+      - unknown
+actions:
+  - action: notify.notify
+    data:
+      title: 📌 Nuovo in bacheca
+      message: "{{ trigger.to_state.attributes.testo }}"
