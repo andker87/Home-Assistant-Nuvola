@@ -13,6 +13,7 @@ Gli elenchi (`elenco`, `riepilogo`, `materie`...) sono attributi: si leggono nei
 | Entità | Cosa mostra |
 |---|---|
 | 📚 **Compiti oggi** | Numero di compiti con consegna oggi; l'elenco è nell'attributo `elenco` |
+| 🆕 **Compiti assegnati oggi** | Compiti che i docenti hanno **assegnato oggi** (anche se si consegnano più avanti); l'elenco è nell'attributo `elenco` |
 | 📚 **Compiti prossimi giorni** | Compiti dei prossimi giorni (vedi sopra); nell'attributo `elenco` ognuno ha data di consegna, materia, testo, docente, data di assegnazione e numero di allegati |
 | ⏭ **Prossima consegna** | Quanti compiti ci sono nella prima data dopo oggi; gli attributi hanno `data`, `giorni_mancanti` ed `elenco` |
 | 🔔 **Compiti presenti oggi** | Acceso se oggi c'è almeno un compito |
@@ -30,6 +31,7 @@ Gli elenchi (`elenco`, `riepilogo`, `materie`...) sono attributi: si leggono nei
 | 📣 **Adesioni da dare** | Eventi che chiedono un'adesione non ancora espressa e non scaduta |
 | 💶 **Pagamenti da pagare** | Quanti sono, totale, prossima scadenza e giorni mancanti, pagamenti **scaduti** e conteggio per stato (da pagare, pagato, esente, rimborso…). Gli esenti e i rimborsi non contano come dovuti |
 | 🩺 **Ultimo aggiornamento** | Quando sono stati letti i dati l'ultima volta (diagnostica) |
+| 🔔 **Novità** (evento) | Scatta quando compare qualcosa di nuovo: `nuovo_voto`, `nuovo_compito` (assegnato di recente, anche con consegna lontana) o `nuovo_evento` (circolare o evento). Gli attributi hanno i dati e `testo`, una riga pronta per la notifica |
 
 ## Il dispositivo "Nuvola - Famiglia"
 
@@ -42,7 +44,23 @@ esiste solo se la scuola usa le bacheche.
 | 📌 **Bacheca: documenti non letti** | Documenti non ancora aperti (non archiviati), con l'elenco |
 | 📌 **Bacheca: adesioni in scadenza** | Documenti che chiedono un'adesione con scadenza non passata. Nuvola non dice se hai già risposto: è un promemoria |
 | 📌 **Bacheca: documenti** | Totale dei documenti; l'elenco ha titolo, categoria, numero, date, se è letto e l'eventuale adesione |
+| 🔔 **Novità bacheche** (evento) | Scatta con `nuovo_documento` quando compare un documento in bacheca; `testo` è il titolo |
 
 I **non letti** e le **adesioni** si contano su **tutti** i documenti della bacheca (si leggono 200
 alla volta, fino a 1000), come nell'app. In **Configura** scegli solo quanti documenti recenti
 mostrare nell'elenco (da 10 a 200, predefinito 25).
+
+## Gli eventi "Novità"
+
+Le entità **Novità** sono *eventi* di Home Assistant: si usano come trigger delle automazioni, senza
+confrontare stati. Esempio in [`examples/automazioni`](../examples/automazioni).
+
+- **Nessuna raffica**: dopo l'installazione, un riavvio o un cambio del numero di giorni dei
+  compiti, l'integrazione prende ciò che c'è come riferimento e non avvisa di nulla. Si avvisa solo
+  di ciò che compare dopo.
+- **Una volta sola**: ciò che è già stato segnalato non scatta di nuovo, neanche se Nuvola per un
+  momento non lo restituisce. Lo "già visto" è salvato su disco e sopravvive ai riavvii.
+- I voti non hanno un identificativo in Nuvola: un voto è "lo stesso" se hanno uguali data,
+  materia, valutazione, tipo e descrizione.
+- I compiti nuovi si riconoscono da data di consegna, materia e data di assegnazione: se il docente
+  corregge solo il testo non è una novità.

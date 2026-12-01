@@ -36,6 +36,8 @@ Da incollare in **Impostazioni → Automazioni → Crea → Modifica in YAML**:
 | File | Cosa fa |
 |---|---|
 | [`../automazioni/promemoria-compiti.yaml`](../automazioni/promemoria-compiti.yaml) | Alle 17 ti avvisa se per domani c'è qualcosa da consegnare |
+| [`../automazioni/nuovo-voto.yaml`](../automazioni/nuovo-voto.yaml) | Una notifica quando compare un nuovo voto, compito o evento |
+| [`../automazioni/nuovo-documento.yaml`](../automazioni/nuovo-documento.yaml) | Una notifica quando compare un nuovo documento in bacheca |
 | [`../automazioni/avviso-sciopero.yaml`](../automazioni/avviso-sciopero.yaml) | Ti avvisa quando in bacheca compare un documento non letto con "sciopero" nel titolo |
 
 L'elenco completo di entità e attributi è in [`docs/ENTITA.md`](../../docs/ENTITA.md).

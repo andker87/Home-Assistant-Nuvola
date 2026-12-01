@@ -25,7 +25,7 @@ MIN_BOARD_DOCUMENTS = 10
 MAX_BOARD_DOCUMENTS = 200
 LESSON_DAYS = 5  # oggi e i 4 giorni precedenti
 
-PLATFORMS = ["sensor", "binary_sensor", "calendar"]
+PLATFORMS = ["sensor", "binary_sensor", "calendar", "event"]
 
 ATTR_STUDENT_ID = "student_id"
 ATTR_STUDENT_NAME = "student_name"

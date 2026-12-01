@@ -23,6 +23,7 @@ from .const import (
     MAX_RANGE_DAYS,
     UPDATE_INTERVAL_MINUTES,
 )
+from .novita import NewsTracker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -305,6 +306,27 @@ def document_entry(item: dict[str, Any], board_name: Any, board_id: int) -> dict
     }
 
 
+def _vote_key(vote: dict[str, Any]) -> str:
+    """Impronta di un voto: Nuvola non dà un identificativo."""
+    parts = (
+        _iso(vote.get("data")),
+        vote.get("nomeMateria") or vote.get("materia"),
+        vote.get("valutazione", vote.get("valore")),
+        vote.get("tipologia") or vote.get("tipo"),
+        vote.get("descrizione"),
+    )
+    return "|".join(str(part or "") for part in parts)
+
+
+def _homework_key(entry: dict[str, Any]) -> str:
+    """Data di consegna, materia e assegnazione: una modifica del testo non è una novità."""
+    return f"{entry['data']}|{entry['materia']}|{entry['assegnato_il']}"
+
+
+def _event_key(event: dict[str, Any]) -> str:
+    return str(event.get("id") or f"{event.get('nome')}|{event.get('dataInizio')}")
+
+
 def student_name(student: dict[str, Any]) -> str:
     return str(
         student.get("nomeCompleto")
@@ -315,11 +337,17 @@ def student_name(student: dict[str, Any]) -> str:
 
 class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(
-        self, hass, api: NuvolaApi, student_id: int, homework_days: int = DEFAULT_HOMEWORK_DAYS
+        self,
+        hass,
+        api: NuvolaApi,
+        student_id: int,
+        homework_days: int = DEFAULT_HOMEWORK_DAYS,
+        tracker: NewsTracker | None = None,
     ) -> None:
         self.api = api
         self.student_id = student_id
         self.homework_days = homework_days
+        self.tracker = tracker
 
         super().__init__(
             hass,
@@ -327,6 +355,37 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             name=f"Nuvola studente {student_id}",
             update_interval=timedelta(minutes=UPDATE_INTERVAL_MINUTES),
         )
+
+    def _detect_news(
+        self,
+        votes: list[dict[str, Any]],
+        homework: list[dict[str, Any]],
+        events: list[dict[str, Any]],
+        today: date,
+    ) -> dict[str, list[dict[str, Any]]]:
+        """Voti, compiti ed eventi comparsi dall'ultimo aggiornamento."""
+        news: dict[str, list[dict[str, Any]]] = {"votes": [], "homework": [], "events": []}
+        tracker = self.tracker
+        if tracker is None:
+            return news
+        scope = f"s{self.student_id}"
+        news["votes"] = [
+            vote_entry(votes[i]) for i in tracker.new(scope, "votes", [_vote_key(v) for v in votes])
+        ]
+        # Con un orizzonte diverso cambiano i compiti visibili: nuovo riferimento, nessuna novità.
+        news["homework"] = [
+            homework[i]
+            for i in tracker.new(
+                scope,
+                f"homework{self.homework_days}",
+                [_homework_key(h) for h in homework],
+                prune_before=(today - timedelta(days=60)).isoformat(),
+            )
+        ]
+        news["events"] = [
+            events[i] for i in tracker.new(scope, "events", [_event_key(e) for e in events])
+        ]
+        return news
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
@@ -462,6 +521,10 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             unjustified_count = len(unjustified)
             recent_votes = [vote_entry(vote) for vote in visible_votes[:10]]
 
+            news = self._detect_news(visible_votes, homework, events, today)
+            if self.tracker is not None:
+                await self.tracker.async_save()
+
             return {
                 "student": student,
                 "periods": periods,
@@ -490,6 +553,7 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "exit_count": exit_count,
                     "unjustified_count": unjustified_count,
                 },
+                "news": news,
                 "last_vote": last_vote,
                 "last_day_votes": last_day_votes,
                 "has_average": averaging,
@@ -510,10 +574,18 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 class NuvolaFamilyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Dati dell'account uguali per tutti i figli: le bacheche della scuola."""
 
-    def __init__(self, hass, api: NuvolaApi, student_ids: list[int], documents: int) -> None:
+    def __init__(
+        self,
+        hass,
+        api: NuvolaApi,
+        student_ids: list[int],
+        documents: int,
+        tracker: NewsTracker | None = None,
+    ) -> None:
         self.api = api
         self.student_ids = student_ids
         self.documents = documents
+        self.tracker = tracker
 
         super().__init__(
             hass,
@@ -568,8 +640,17 @@ class NuvolaFamilyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             documents.sort(
                 key=lambda doc: (doc["pubblicato_il"] or "", doc["id"] or 0), reverse=True
             )
+            new_documents: list[dict[str, Any]] = []
+            if self.tracker is not None:
+                keys = [f"{doc['bacheca_id']}:{doc['id']}" for doc in documents]
+                new_documents = [
+                    documents[i] for i in self.tracker.new("family", "documents", keys)
+                ]
+                await self.tracker.async_save()
+
             return {
                 "boards": [board["nome"] for board in boards.values() if board["nome"]],
+                "news": {"documents": new_documents},
                 "documents": documents[: self.documents],
                 "all_documents": documents,
                 "total": total,

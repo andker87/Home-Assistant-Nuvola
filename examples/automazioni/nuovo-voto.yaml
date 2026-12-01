@@ -1,0 +1,16 @@
+# Una notifica quando compare un nuovo voto, un nuovo compito o un nuovo evento.
+# Sostituisci NOME con il nome del figlio come appare nell'entità (es. marco_rossi).
+alias: Novità da Nuvola
+triggers:
+  - trigger: state
+    entity_id: event.nuvola_NOME_novita
+    not_from:
+      - unavailable
+      - unknown
+actions:
+  - action: notify.notify
+    data:
+      title: >-
+        {{ {'nuovo_voto': '📝 Nuovo voto', 'nuovo_compito': '📚 Nuovo compito',
+            'nuovo_evento': '📅 Nuovo evento'}[trigger.to_state.attributes.event_type] }}
+      message: "{{ trigger.to_state.attributes.testo }}"
