@@ -1,0 +1,18 @@
+# Una notifica quando in bacheca compare un documento non letto con "sciopero" nel titolo.
+alias: Avviso sciopero
+triggers:
+  - trigger: state
+    entity_id: sensor.nuvola_famiglia_bacheca_documenti_non_letti
+conditions:
+  - condition: template
+    value_template: >-
+      {% set docs = state_attr(trigger.entity_id, 'elenco') or [] %}
+      {{ 'sciopero' in (docs | map(attribute='titolo') | join(' ') | lower) }}
+actions:
+  - action: notify.notify
+    data:
+      title: 📌 Sciopero in bacheca
+      message: >-
+        {% for d in state_attr(trigger.entity_id, 'elenco') if 'sciopero' in (d.titolo | lower) -%}
+        {{ d.titolo }}{{ '\n' if not loop.last }}
+        {%- endfor %}

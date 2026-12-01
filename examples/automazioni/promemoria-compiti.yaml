@@ -1,0 +1,17 @@
+# Alle 17 ti avvisa se per domani c'è qualcosa da consegnare. Sostituisci NOME.
+alias: Promemoria compiti di domani
+triggers:
+  - trigger: time
+    at: "17:00:00"
+conditions:
+  - condition: template
+    value_template: >-
+      {{ state_attr('sensor.nuvola_NOME_prossima_consegna', 'giorni_mancanti') == 1 }}
+actions:
+  - action: notify.notify
+    data:
+      title: 📚 Compiti per domani
+      message: >-
+        {% for c in state_attr('sensor.nuvola_NOME_prossima_consegna', 'elenco') -%}
+        {{ c.materia }}: {{ c.descrizione | replace('\n', ' ') }}{{ '\n' if not loop.last }}
+        {%- endfor %}

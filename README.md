@@ -18,14 +18,13 @@ da consultare sul telefono, sul tablet o sulla TV di casa, oppure in una notific
 ## 📖 Indice
 
 - [Com'è nata l'idea](#-comè-nata-lidea)
-- [Perché questa integrazione (e un grazie)](#-perché-questa-integrazione-e-un-grazie)
-- [La storia sincera del progetto](#-la-storia-sincera-del-progetto)
-- [Funzioni](#-funzioni)
+- [Cosa ottieni](#-cosa-ottieni)
 - [Installazione](#-installazione)
 - [Configurazione](#%EF%B8%8F-configurazione)
 - [Sulla dashboard](#-sulla-dashboard)
 - [Domande frequenti](#-domande-frequenti)
-- [Prossimi passi](#-prossimi-passi)
+- [Roadmap](#-roadmap)
+- [Un grazie](#-un-grazie)
 - [Contribuire](#-contribuire)
 
 ---
@@ -33,128 +32,46 @@ da consultare sul telefono, sul tablet o sulla TV di casa, oppure in una notific
 ## 🎒 Com'è nata l'idea
 
 Ho due figli alle elementari. La scuola usa **Nuvola** per tutto: comunicazioni, voti e
-soprattutto **compiti**.
-
-Ogni sera la scena era la stessa:
-
-- apri Nuvola, fai l'accesso
-- scegli il primo figlio
-- vai sui compiti, scorri i giorni
-- torna indietro, cambia figlio
-- ripeti tutto da capo
-
-Tutto questo, tutti i giorni, per sapere una cosa sola: **cosa c'è da fare per domani?**
+soprattutto **compiti**. Ogni sera la scena era la stessa: apri Nuvola, fai l'accesso, scegli il
+primo figlio, vai sui compiti, torna indietro, cambia figlio, ripeti tutto da capo. Tutto questo,
+tutti i giorni, per sapere una cosa sola: **cosa c'è da fare per domani?**
 
 A casa ho già Home Assistant, con una dashboard in stile smart mirror che consulto da cellulari,
-tablet e TV. Mi sembrava assurdo che proprio l'informazione che serve ogni sera fosse chiusa
-dentro un portale, dietro un login e un menu a tendina.
-
-Così l'ho portata **sui display di casa**: sempre lì, a colpo d'occhio, senza login e senza
-cambiare figlio.
-
----
-
-## 🔍 Perché questa integrazione (e un grazie)
-
-Non sono stato il primo a pensarci. Prima di partire ho trovato altri progetti della community
-che leggono Nuvola, ognuno con un pezzo prezioso. Questo progetto esiste grazie a loro:
-
-- 🙏 **[ha-nuvola-madisoft](https://github.com/Manu-Nat/ha-nuvola-madisoft)** di
-  **Manu-Nat**: l'integrazione da cui è partito tutto. Sensori, calendario, gestione di più
-  figli e login web vengono da qui.
-- 🙏 **[nuvolaMadisoftAPI](https://github.com/Gianlu1107/nuvolaMadisoftAPI)** di
-  **Gianluca Morello**: la documentazione delle API di Nuvola e dell'accesso "da app" con il
-  rinnovo automatico del token, a cui mi sono ispirato per il login.
-- 🙏 **[ha-nuvola](https://github.com/damjj/ha-nuvola)** di **damjj**: l'ispirazione per
-  l'accesso degli account SPID/CIE e per le bacheche digitali della scuola, funzioni che
-  scriverò per conto mio.
-
-Ognuno ha mostrato una strada diversa. Questo progetto prova a metterle insieme, con un occhio
-particolare ai test e agli aggiornamenti regolari, e a farle crescere.
-
-Il codice di partenza di Manu-Nat è distribuito con licenza MIT e ne conservo il copyright nel file
-[LICENSE](LICENSE). Per il progetto di Gianluca Morello (anch'esso MIT) ho usato solo la
-documentazione. Quello di damjj non dichiara una licenza e non ne ho usato codice. Dettagli in
-[NOTICE.md](NOTICE.md).
-
----
-
-## 🧠 La storia sincera del progetto
+tablet e TV. Mi sembrava assurdo che proprio l'informazione che serve ogni sera fosse chiusa dentro
+un portale, dietro un login e un menu a tendina. Così l'ho portata **sui display di casa**: sempre
+lì, a colpo d'occhio, senza login e senza cambiare figlio.
 
 Non ho un background da sviluppatore. Come per
 [ChronoTask](https://github.com/andker87/Home-Assistant-ChronoTask), anche questa integrazione è
-sviluppata **con l'aiuto dell'AI**: io porto il bisogno, le scelte e tante prove sul campo, l'AI
-mi aiuta a scrivere il codice.
-
-Questo significa che:
-
-- alcune soluzioni potrebbero non essere le più eleganti
-- **chiunque è invitato a leggere e rivedere il codice**
-- issue, suggerimenti e pull request sono più che benvenuti
-
-In cambio, ogni modifica passa da **test automatici** (più di 70, con risposte di Nuvola
-simulate) e dai controlli ufficiali di Home Assistant e HACS.
+sviluppata **con l'aiuto dell'AI**: io porto il bisogno, le scelte e le prove sul campo, l'AI mi
+aiuta a scrivere il codice. Per questo **chiunque è invitato a leggerlo e rivederlo**, e ogni
+modifica passa da test automatici (quasi 200, su risposte di Nuvola simulate) e dai controlli
+ufficiali di Home Assistant e HACS.
 
 ---
 
-## 🚀 Funzioni
+## 🚀 Cosa ottieni
 
-- 📚 **Compiti di oggi e dei prossimi giorni** (30 di default, da 14 a 90 in **Configura**, così si
-  vedono anche i compiti per le vacanze), con materia, descrizione e docente
-- ⏭ **Prossima consegna**: la prima data con compiti dopo oggi, con i giorni che mancano; il venerdì
-  sera risponde lunedì
-- 🔔 **"Compiti presenti oggi"**: un interruttore acceso o spento, comodo per le automazioni
-- 🗓 **Calendario "Scadenze e compiti"**: ogni compito diventa un evento
-- 📖 **Argomenti delle lezioni**: cosa è stato fatto in classe oggi e nei giorni scorsi, ora per ora
-- 📝 **Voti**: ultimo voto (anche i giudizi della primaria) e media, dove i voti sono numerici
-- 🚸 **Assenze, ritardi e uscite anticipate**, con l'elenco e quelle ancora da giustificare
-- 🗒 **Note** dei docenti e **notifiche non lette**
-- 📣 **Eventi e circolari** della classe, con quelli non letti e le **adesioni da dare**
-- 📌 **Bacheche della scuola**: documenti non letti e adesioni in scadenza, in un dispositivo **Famiglia** condiviso dai figli
-- 💶 **Pagamenti**: da fare, scaduti, esenti e pagati, con importi e scadenze
-- 👨‍👩‍👧‍👦 **Fino a 5 figli** con un solo account, ognuno con il suo dispositivo
-- 🔐 **Doppio metodo di accesso**: login "da app" con rinnovo automatico, e login web come riserva
-- 🔄 Aggiornamento ogni **10 minuti**, oppure subito con il servizio `nuvola.refresh`
-- 🔑 **Password scaduta?** Home Assistant ti chiede quella nuova, senza rimuovere l'integrazione
+Per **ogni figlio** (fino a 5 con un solo account) un dispositivo con:
 
-### Le entità di ogni figlio
+- 📚 **Compiti**: di oggi, **prossima consegna** ("domani", oppure "lunedì") e fino a 90 giorni
+  avanti, così anche i compiti per le vacanze. Con testo completo, docente e allegati
+- 📖 **Argomenti delle lezioni**: cosa si è fatto in classe oggi e nei giorni scorsi
+- 📝 **Voti**: ultimo voto, voti **per materia** (anche i giudizi della primaria) e media
+- 🚸 **Assenze, ritardi e uscite**, con quelle da giustificare
+- 📣 **Eventi e circolari**, con i non letti e le **adesioni da dare**
+- 💶 **Pagamenti**: da fare, **scaduti**, esenti
+- 🗓 Un **calendario** dei compiti
 
-| Entità | Cosa mostra |
-|---|---|
-| 📚 **Compiti oggi** | Numero di compiti con consegna oggi; l'elenco è nell'attributo `elenco` |
-| 📚 **Compiti prossimi giorni** | Compiti dei prossimi giorni (vedi sopra); nell'attributo `elenco` ognuno ha data di consegna, materia, testo, docente, data di assegnazione e numero di allegati |
-| ⏭ **Prossima consegna** | Quanti compiti ci sono nella prima data dopo oggi; gli attributi hanno `data`, `giorni_mancanti` ed `elenco` |
-| 🔔 **Compiti presenti oggi** | Acceso se oggi c'è almeno un compito |
-| 📖 **Lezioni di oggi** | Argomenti svolti oggi; `elenco` ha ogni ora (materia, docente, argomento, descrizione, note, allegati, video) e `riepilogo` unisce le ore consecutive con lo stesso argomento ("1ª-2ª") |
-| 📖 **Lezioni recenti** | Gli argomenti di oggi e dei 4 giorni precedenti, dal più recente, con `elenco` e `riepilogo` |
-| 📝 **Voti per materia** | Le materie con almeno un voto; `elenco` ha tutte le materie con i voti e le date (giudizi o numeri), anche se alla primaria non c'è la media |
-| 🗓 **Scadenze e compiti** | Calendario con un evento di tutto il giorno per ogni compito, nel giorno di consegna |
-| 📝 **Ultimo voto**, **Numero voti** | Ultimo voto con materia e tipo, e voti registrati; l'attributo `ultimi_voti` ha gli ultimi 10 nell'ordine dell'app |
-| 📝 **Media** | Media dei voti che fanno media; compare al primo voto numerico e non c'è alla primaria, dove i voti sono giudizi |
-| 🚸 **Assenze**, **Ritardi**, **Uscite anticipate** | Conteggi; **Assenze** ha l'elenco con tipo, data e se è giustificata |
-| 🚸 **Assenze non giustificate** | Tutte quelle non giustificate (come nell'app), con l'elenco; l'attributo `da_giustificare` conta quelle che si possono ancora giustificare |
-| 🗒 **Note**, **Notifiche non lette** | Note dei docenti e comunicazioni da leggere |
-| 📣 **Eventi** | Eventi e circolari; ogni voce dice se viene dalla classe, dalla materia o dall'alunno (`origine`) |
-| 📣 **Eventi non letti** | Quelli che non hai ancora aperto su Nuvola |
-| 📣 **Adesioni da dare** | Eventi che chiedono un'adesione non ancora espressa e non scaduta |
-| 💶 **Pagamenti da pagare** | Quanti sono, totale, prossima scadenza e giorni mancanti, pagamenti **scaduti** e conteggio per stato (da pagare, pagato, esente, rimborso…). Gli esenti e i rimborsi non contano come dovuti |
-| 🩺 **Ultimo aggiornamento** | Quando sono stati letti i dati l'ultima volta (diagnostica) |
+E un dispositivo **Famiglia**, per ciò che è della scuola e non di un figlio:
 
-### Il dispositivo "Nuvola - Famiglia"
+- 📌 **Bacheche**: documenti non letti e adesioni in scadenza, come nell'app
 
-Le bacheche della scuola sono dell'account e non di un figlio: i figli nella stessa scuola vedono
-gli stessi documenti e lo stesso stato di lettura. Per questo stanno in un dispositivo a parte, che
-esiste solo se la scuola usa le bacheche.
+Tutto si aggiorna ogni **10 minuti** (o subito con il servizio `nuvola.refresh`), con l'accesso
+"da app" che si rinnova da solo e, se la password scade, un avviso in Home Assistant per inserire
+quella nuova senza rimuovere nulla.
 
-| Entità | Cosa mostra |
-|---|---|
-| 📌 **Bacheca: documenti non letti** | Documenti non ancora aperti (non archiviati), con l'elenco |
-| 📌 **Bacheca: adesioni in scadenza** | Documenti che chiedono un'adesione con scadenza non passata. Nuvola non dice se hai già risposto: è un promemoria |
-| 📌 **Bacheca: documenti** | Totale dei documenti; l'elenco ha titolo, categoria, numero, date, se è letto e l'eventuale adesione |
-
-I **non letti** e le **adesioni** si contano su **tutti** i documenti della bacheca (si leggono 200
-alla volta, fino a 1000), come nell'app. In **Configura** scegli solo quanti documenti recenti
-mostrare nell'elenco (da 10 a 200, predefinito 25).
+👉 L'elenco completo di entità e attributi è in [`docs/ENTITA.md`](docs/ENTITA.md).
 
 ---
 
@@ -170,6 +87,8 @@ Il pulsante aggiunge il repository a HACS con un clic. In alternativa:
 2. Aggiungi `https://github.com/andker87/Home-Assistant-Nuvola` come **Integrazione**
 3. Cerca **Nuvola** e clicca **Scarica**
 4. Riavvia Home Assistant
+
+Serve Home Assistant **2024.11** o più recente.
 
 ### 🛠️ Installazione manuale
 
@@ -191,7 +110,9 @@ possono convivere.
 3. Inserisci **username e password** di Nuvola
 4. Se l'account ha più figli, scegli quali aggiungere
 
-I figli collegati si possono cambiare in seguito da **Configura** sull'integrazione.
+In **Configura** si cambiano i figli collegati e due cose: quanti **giorni di compiti** cercare in
+avanti (da 14 a 90, predefinito 30) e quanti **documenti di bacheca** mostrare nell'elenco (da 10 a
+200, predefinito 25; i non letti si contano sempre su tutti).
 
 ### 🔐 Come avviene l'accesso
 
@@ -206,56 +127,16 @@ quale è stato usato: `Accesso a Nuvola riuscito con il login app` oppure `web`.
 
 ---
 
+---
+
 ## 🪞 Sulla dashboard
 
-### I compiti di tutti i figli in una card
+Una cartella di **esempi pronti da copiare**, tutti provati: compiti con la prossima consegna,
+compiti di tutti i figli (adatta a una TV), lezioni, voti per materia, pagamenti con gli scaduti in
+rosso, bacheca, un colpo d'occhio senza modelli e una versione per Mushroom. Più due automazioni:
+il promemoria dei compiti alle 17 e l'avviso per gli scioperi.
 
-Sostituisci gli entity ID con i tuoi (li trovi in **Strumenti per sviluppatori → Stati**
-cercando "compiti"):
-
-```yaml
-type: markdown
-content: >
-  {% for s in ['sensor.studente_1_compiti_prossimi_giorni',
-               'sensor.studente_2_compiti_prossimi_giorni'] %}
-  ### {{ state_attr(s, 'friendly_name') | replace(' Compiti prossimi giorni','') }}
-  {% set items = state_attr(s, 'elenco') or [] %}
-  {% if items | count == 0 %}_Nessun compito_ 🎉{% endif %}
-  {% for c in items | sort(attribute='data') %}
-  - **{{ as_timestamp(c.data) | timestamp_custom('%a %d/%m') }}** · {{ c.materia }}: {{ c.descrizione }}
-  {% endfor %}
-  {% endfor %}
-```
-
-<details>
-<summary><b>🔔 Esempio di automazione: promemoria dei compiti per domani</b></summary>
-
-<br>
-
-Una notifica alle 17 se domani c'è qualcosa da consegnare:
-
-```yaml
-alias: Promemoria compiti di domani
-triggers:
-  - trigger: time
-    at: "17:00:00"
-actions:
-  - variables:
-      domani: "{{ (now() + timedelta(days=1)).date() | string }}"
-      compiti: >
-        {{ (state_attr('sensor.studente_1_compiti_prossimi_giorni', 'elenco') or [])
-           | selectattr('data', 'eq', domani) | list }}
-  - condition: template
-    value_template: "{{ compiti | count > 0 }}"
-  - action: notify.notify
-    data:
-      title: 📚 Compiti per domani
-      message: >
-        {% for c in compiti %}{{ c.materia }}: {{ c.descrizione }}
-        {% endfor %}
-```
-
-</details>
+👉 **[`examples/lovelace`](examples/lovelace)**: come usarli è spiegato nel README della cartella.
 
 ---
 
@@ -266,7 +147,7 @@ actions:
 
 <br>
 
-L'accesso con SPID/CIE non è ancora supportato (è nei [prossimi passi](#-prossimi-passi)). Se però
+L'accesso con SPID/CIE non è ancora supportato (è nella [roadmap](ROADMAP.md#-accesso-con-spidcie)). Se però
 la scuola ti ha dato anche **username e password** per l'app di Nuvola, il login "da app" potrebbe
 funzionare lo stesso: non è garantito, ma vale la pena provare.
 
@@ -296,33 +177,13 @@ riavviare Home Assistant.
 </details>
 
 <details>
-<summary><b>Come ricevo un avviso per uno sciopero o una circolare nuova?</b></summary>
+<summary><b>Come ricevo un avviso per uno sciopero o per i compiti di domani?</b></summary>
 
 <br>
 
-Una notifica quando compare un documento non letto con la parola "sciopero" nel titolo:
-
-```yaml
-alias: Avviso sciopero
-triggers:
-  - trigger: state
-    entity_id: sensor.nuvola_famiglia_bacheca_documenti_non_letti
-conditions:
-  - condition: template
-    value_template: >
-      {% set docs = state_attr(trigger.entity_id, 'elenco') or [] %}
-      {{ 'sciopero' in (docs | map(attribute='titolo') | join(' ') | lower) }}
-actions:
-  - action: notify.notify
-    data:
-      title: 📌 Sciopero in bacheca
-      message: >
-        {% for d in state_attr(trigger.entity_id, 'elenco') if 'sciopero' in d.titolo | lower -%}
-        {{ d.titolo }}{{ '\n' if not loop.last }}
-        {%- endfor %}
-```
-
-Controlla l'ID dell'entità in **Strumenti per sviluppatori → Stati**.
+Con le automazioni pronte in [`examples/automazioni`](examples/automazioni): un promemoria alle 17
+se per domani c'è qualcosa da consegnare, e un avviso quando in bacheca compare un documento con
+"sciopero" nel titolo.
 
 </details>
 
@@ -364,51 +225,39 @@ minorenni**: oscurali prima di condividere screenshot o log.
 
 ---
 
-## 🔮 Prossimi passi
+## 🔮 Roadmap
 
-### In programma
+Le prossime cose, in breve; il dettaglio è in **[ROADMAP.md](ROADMAP.md)**.
 
-- 🃏 **Card Lovelace** per tablet, telefoni e TV: compiti, lezioni, bacheca e pagamenti
-- 🩺 **Diagnostica** scaricabile, con i dati personali oscurati
+- 🔜 **Eventi di Home Assistant** per le novità (nuovo voto, nuovo compito, nuovo documento)
+- 🔜 **Compiti assegnati oggi**, opzione per nascondere materie come "Servizio mensa", ripiego
+  automatico se Madisoft cambia la richiesta per intervalli, diagnostica
+- 🪪 **Accesso con SPID/CIE** tramite il cookie del browser
+- 🕒 **Colloqui, pagelle, questionari, note** in sola lettura: servono scuole e dati veri con cui
+  provarli. **Cerco tester**, soprattutto per medie e superiori (voti numerici)
+- ❌ Tutto ciò che **scrive o paga** (giustificare, prenotare, pagare) è escluso di proposito: i
+  motivi sono nella roadmap
 
-### Più avanti (servono dati veri con cui provarle)
+---
 
-- 🗓 **Colloqui** (sola lettura): il prossimo colloquio prenotato con data, ora e docente, lo
-  storico dei colloqui svolti e un avviso quando si liberano posti prenotabili
-- 📝 **Note disciplinari**: elenco e testo
-- 🎓 **Documenti di scrutinio**: un avviso quando compare una pagella nuova (si può provare a fine
-  quadrimestre)
-- 📋 **Questionari**: un avviso quando ce n'è uno da compilare
-- 🪪 **Account SPID/CIE**, tramite il cookie di sessione del browser
-- 📆 **Voti di altri periodi** (2° quadrimestre, intero anno)
-- 🕒 Data di giustifica e annotazioni delle assenze (richiedono una richiesta di dettaglio per voce)
-- 🌍 Traduzione in inglese
+## 🙏 Un grazie
 
-Ogni scuola usa Nuvola in modo diverso: le funzioni che non si possono provare su dati reali non le
-sviluppo alla cieca. Se la tua scuola le usa e vuoi aiutare a provarle, scrivi in una
-[issue](https://github.com/andker87/Home-Assistant-Nuvola/issues).
+Questo progetto esiste grazie al lavoro di altri sviluppatori della community, che hanno aperto la
+strada con i loro progetti per Nuvola:
 
-### Valutate ed escluse
+- 🙏 **[ha-nuvola-madisoft](https://github.com/Manu-Nat/ha-nuvola-madisoft)** di
+  **Manu-Nat**: l'integrazione da cui è partito tutto. Sensori, calendario, gestione di più
+  figli e login web vengono da qui.
+- 🙏 **[nuvolaMadisoftAPI](https://github.com/Gianlu1107/nuvolaMadisoftAPI)** di
+  **Gianluca Morello**: la documentazione delle API di Nuvola e dell'accesso "da app" con il
+  rinnovo automatico del token, a cui mi sono ispirato per il login.
+- 🙏 **[ha-nuvola](https://github.com/damjj/ha-nuvola)** di **damjj**: l'ispirazione per
+  l'accesso degli account SPID/CIE e per le bacheche digitali della scuola.
 
-- 💳 **Pagare dal carrello** da Home Assistant: è un'operazione finanziaria, non adatta a
-  un'integrazione non ufficiale
-- ✍️ **Giustificare le assenze**: è un atto formale e un tasto su una dashboard condivisa, magari
-  vista dai bambini, è un rischio
-- 📎 **Scaricare o aprire gli allegati** dei documenti: richiede l'accesso ai file con il tuo
-  account e contengono dati personali
-- ✅ **Segnare come letto o archiviare** dai sensori, e aprire il dettaglio di un documento: può
-  cambiare lo stato nell'app
-- 🕐 **Ore di assenza** (scuole medie e superiori): non sono nei dati che leggiamo
-- 📞 **Prenotare o annullare colloqui** da Home Assistant: occupa il posto di un docente, quindi ha
-  effetti su altre persone, e un tocco sbagliato su una dashboard condivisa prenota senza volerlo
-- 📤 **Caricare materiali verso i docenti**: è l'invio di file personali dal tuo account
-- ✍️ **Compilare questionari** da Home Assistant
-- 📄 **Modulistica** (autodichiarazioni e moduli): sono documenti da scaricare o compilare, non dati
-  per una dashboard
-- 📅 **Calendario di Nuvola**: vuoto nella scuola con cui è stato provato e senza dati non è
-  verificabile; compiti ed eventi, che di solito contiene, li leggiamo già
-- 👨‍👩‍👧 **Un dispositivo "Famiglia" per i pagamenti**: restano per alunno; il dispositivo Famiglia c'è
-  solo per ciò che è dell'account
+Il codice di partenza di Manu-Nat è distribuito con licenza MIT e ne conservo il copyright nel file
+[LICENSE](LICENSE). Per il progetto di Gianluca Morello (anch'esso MIT) ho usato solo la
+documentazione. Quello di damjj non dichiara una licenza e non ne ho usato codice. Dettagli in
+[NOTICE.md](NOTICE.md).
 
 ---
 
@@ -417,7 +266,8 @@ sviluppo alla cieca. Se la tua scuola le usa e vuoi aiutare a provarle, scrivi i
 Questo progetto è nato da un bisogno di casa e cresce con chi lo usa.
 
 - Segnala bug e problemi nelle [issue](https://github.com/andker87/Home-Assistant-Nuvola/issues)
-- Proponi idee e miglioramenti
+- **Prova una funzione** della [roadmap](ROADMAP.md) se la tua scuola usa quella sezione di Nuvola
+- Proponi idee, o una card più bella per [`examples`](examples/lovelace)
 - Apri una **pull request** se vuoi contribuire
 
 <details>
