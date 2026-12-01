@@ -128,7 +128,7 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
 | 📝 **Ultimo voto**, **Numero voti** | Ultimo voto con materia e tipo, e voti registrati; l'attributo `ultimi_voti` ha gli ultimi 10 nell'ordine dell'app |
 | 📝 **Media** | Media dei voti che fanno media; compare al primo voto numerico e non c'è alla primaria, dove i voti sono giudizi |
 | 🚸 **Assenze**, **Ritardi**, **Uscite anticipate** | Conteggi; **Assenze** ha l'elenco con tipo, data e se è giustificata |
-| 🚸 **Assenze non giustificate** | Quelle da giustificare, con l'elenco |
+| 🚸 **Assenze non giustificate** | Tutte quelle non giustificate (come nell'app), con l'elenco; l'attributo `da_giustificare` conta quelle che si possono ancora giustificare |
 | 🗒 **Note**, **Notifiche non lette** | Note dei docenti e comunicazioni da leggere |
 | 📣 **Eventi** | Eventi e circolari; ogni voce dice se viene dalla classe, dalla materia o dall'alunno (`origine`) |
 | 📣 **Eventi non letti** | Quelli che non hai ancora aperto su Nuvola |
@@ -148,8 +148,9 @@ esiste solo se la scuola usa le bacheche.
 | 📌 **Bacheca: adesioni in scadenza** | Documenti che chiedono un'adesione con scadenza non passata. Nuvola non dice se hai già risposto: è un promemoria |
 | 📌 **Bacheca: documenti** | Totale dei documenti; l'elenco ha titolo, categoria, numero, date, se è letto e l'eventuale adesione |
 
-Quanti documenti recenti controllare si sceglie in **Configura** (da 10 a 200, predefinito 25): il
-conteggio dei non letti vale su quelli, così le vecchie circolari mai aperte non pesano.
+I **non letti** e le **adesioni** si contano su **tutti** i documenti della bacheca (si leggono 200
+alla volta, fino a 1000), come nell'app. In **Configura** scegli solo quanti documenti recenti
+mostrare nell'elenco (da 10 a 200, predefinito 25).
 
 ---
 

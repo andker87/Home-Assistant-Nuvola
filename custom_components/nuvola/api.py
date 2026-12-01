@@ -667,21 +667,20 @@ class NuvolaApi:
         return items
 
     async def get_board_documents(
-        self, student_id: int, board_id: int, limit: int
+        self, student_id: int, board_id: int, limit: int, offset: int = 0
     ) -> tuple[list[dict[str, Any]], int | None]:
+        params: dict[str, Any] = {
+            "contextAlunno": student_id,
+            "fields": BOARD_DOCUMENT_FIELDS,
+            "metadata": "count",
+            "limit": limit,
+            "orderBy[id]": "desc",
+            "enumSerializationMethod": "object",
+        }
+        if offset:
+            params["offset"] = offset
         return self.page(
-            await self._request(
-                "GET",
-                f"/bacheche-digitali/{board_id}/documenti",
-                params={
-                    "contextAlunno": student_id,
-                    "fields": BOARD_DOCUMENT_FIELDS,
-                    "metadata": "count",
-                    "limit": limit,
-                    "orderBy[id]": "desc",
-                    "enumSerializationMethod": "object",
-                },
-            )
+            await self._request("GET", f"/bacheche-digitali/{board_id}/documenti", params=params)
         )
 
     async def get_students(self) -> list[dict[str, Any]]:

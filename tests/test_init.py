@@ -260,7 +260,7 @@ async def test_family_device_and_board_sensors(hass: HomeAssistant, mock_api):
     assert adhesions.attributes["elenco"][0]["scadenza_adesione"] == "2026-12-10"
 
     documents = _family_state(hass, entry, "board_documents")
-    assert documents.state == "117"
+    assert documents.state == "4"
     assert documents.attributes["bacheche"] == ["Bacheca tutori"]
     assert len(documents.attributes["elenco"]) == 4
 
@@ -299,11 +299,11 @@ async def test_board_sensors_appear_when_board_shows_up_later(hass: HomeAssistan
     assert _family_state(hass, entry, "board_unread").state == "2"
 
 
-async def test_board_documents_option_is_used(hass: HomeAssistant, mock_api):
+async def test_board_option_limits_the_list_not_the_counts(hass: HomeAssistant, mock_api):
     entry = MockConfigEntry(
         domain=DOMAIN,
         data=ENTRY_DATA,
-        options={"board_documents": 60},
+        options={"board_documents": 2},
         unique_id="genitore@example.com",
         version=2,
     )
@@ -311,7 +311,11 @@ async def test_board_documents_option_is_used(hass: HomeAssistant, mock_api):
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    mock_api.get_board_documents.assert_awaited_with(101, 7, 60)
+    documents = _family_state(hass, entry, "board_documents")
+    assert len(documents.attributes["elenco"]) == 2  # solo i 2 più recenti mostrati
+    # ma i non letti e le adesioni sono contati su tutti i documenti
+    assert _family_state(hass, entry, "board_unread").state == "2"
+    assert _family_state(hass, entry, "board_adhesions").state == "1"
 
 
 async def test_absence_and_vote_lists_on_entities(hass: HomeAssistant, mock_api):
@@ -323,6 +327,7 @@ async def test_absence_and_vote_lists_on_entities(hass: HomeAssistant, mock_api)
     to_justify = hass.states.get(_entity_id(hass, "sensor", "101_unjustified_count"))
     assert to_justify.state == "1"
     assert to_justify.attributes["elenco"][0]["da_giustificare"] is True
+    assert to_justify.attributes["da_giustificare"] == 1
 
     last_vote = hass.states.get(_entity_id(hass, "sensor", "102_last_vote"))
     assert [v["materia"] for v in last_vote.attributes["ultimi_voti"]] == [

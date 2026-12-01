@@ -200,6 +200,17 @@ async def test_get_board_documents_params(api, mocked):
     assert (items, count) == ([{"id": 30}], 117)
     params = next(iter(mocked.requests.values()))[0].kwargs["params"]
     assert params["limit"] == 50
+    assert "offset" not in params
     assert params["orderBy[id]"] == "desc"
     assert "metadata{isRead}" in params["fields"]
     assert params["metadata"] == "count"
+
+
+async def test_get_board_documents_offset(api, mocked):
+    mocked.get(DOCS_URL, payload={"count": 450, "data": [{"id": 5}]})
+
+    await api.get_board_documents(101, 7, 200, 200)
+
+    params = next(iter(mocked.requests.values()))[0].kwargs["params"]
+    assert params["offset"] == 200
+    assert params["limit"] == 200

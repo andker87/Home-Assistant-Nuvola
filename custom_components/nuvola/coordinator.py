@@ -15,7 +15,13 @@ from homeassistant.helpers.update_coordinator import (
 from homeassistant.util import dt as dt_util
 
 from .api import NuvolaApi, NuvolaApiError, NuvolaAuthError, NuvolaInvalidCredentials
-from .const import COMPITI_DAYS, LESSON_DAYS, UPDATE_INTERVAL_MINUTES
+from .const import (
+    BOARD_FETCH_CAP,
+    BOARD_PAGE_SIZE,
+    COMPITI_DAYS,
+    LESSON_DAYS,
+    UPDATE_INTERVAL_MINUTES,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -376,8 +382,9 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 key=lambda item: item["data"] or "",
                 reverse=True,
             )
-            to_justify = [item for item in absence_list if item["da_giustificare"]]
-            unjustified_count = len(to_justify)
+            unjustified = [item for item in absence_list if not item["giustificata"]]
+            to_justify = [item for item in unjustified if item["giustificabile"]]
+            unjustified_count = len(unjustified)
             recent_votes = [vote_entry(vote) for vote in visible_votes[:10]]
 
             return {
@@ -388,6 +395,7 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "subjects": subjects,
                 "absences": absences,
                 "absence_list": absence_list,
+                "unjustified_list": unjustified,
                 "to_justify": to_justify,
                 "recent_votes": recent_votes,
                 "notes": notes,
@@ -452,18 +460,32 @@ class NuvolaFamilyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             int(board["id"]), {"nome": board.get("nome"), "student": student_id}
                         )
 
+            # Si leggono tutti i documenti (200 per richiesta): i non letti e le adesioni
+            # si contano su tutti, `documents` decide solo quanti se ne mostrano.
             documents: list[dict[str, Any]] = []
             total = 0
             for board_id, board in boards.items():
-                try:
-                    items, count = await self.api.get_board_documents(
-                        board["student"], board_id, self.documents
+                fetched = 0
+                board_total: int | None = None
+                while fetched < BOARD_FETCH_CAP:
+                    try:
+                        items, board_total = await self.api.get_board_documents(
+                            board["student"], board_id, BOARD_PAGE_SIZE, fetched
+                        )
+                    except NuvolaApiError as err:
+                        _LOGGER.debug("Documenti della bacheca non disponibili: %s", err)
+                        break
+                    documents.extend(
+                        document_entry(item, board["nome"], board_id) for item in items
                     )
-                except NuvolaApiError as err:
-                    _LOGGER.debug("Documenti della bacheca non disponibili: %s", err)
-                    continue
-                total += count if count is not None else len(items)
-                documents.extend(document_entry(item, board["nome"], board_id) for item in items)
+                    fetched += len(items)
+                    if (
+                        not items
+                        or len(items) < BOARD_PAGE_SIZE
+                        or (board_total is not None and fetched >= board_total)
+                    ):
+                        break
+                total += board_total if board_total is not None else fetched
 
             documents.sort(
                 key=lambda doc: (doc["pubblicato_il"] or "", doc["id"] or 0), reverse=True
@@ -471,6 +493,7 @@ class NuvolaFamilyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return {
                 "boards": [board["nome"] for board in boards.values() if board["nome"]],
                 "documents": documents[: self.documents],
+                "all_documents": documents,
                 "total": total,
                 "last_update": dt_util.utcnow(),
             }

@@ -200,7 +200,7 @@ def _doc_active(doc) -> bool:
 
 
 def _docs_unread(data):
-    return [d for d in data.get("documents", []) if d["letto"] is False and _doc_active(d)]
+    return [d for d in data.get("all_documents", []) if d["letto"] is False and _doc_active(d)]
 
 
 def _docs_adhesions(data):
@@ -208,7 +208,7 @@ def _docs_adhesions(data):
     today = today_iso()
     return [
         d
-        for d in data.get("documents", [])
+        for d in data.get("all_documents", [])
         if d["adesione_richiesta"]
         and d["scadenza_adesione"]
         and d["scadenza_adesione"] >= today
@@ -274,7 +274,10 @@ SENSORS: tuple[NuvolaSensorDescription, ...] = (
         name="Assenze non giustificate",
         icon="mdi:alert-circle-outline",
         value_fn=lambda d: d["stats"]["unjustified_count"],
-        attrs_fn=lambda d: {"elenco": d.get("to_justify", [])},
+        attrs_fn=lambda d: {
+            "elenco": d.get("unjustified_list", []),
+            "da_giustificare": len(d.get("to_justify", [])),
+        },
     ),
     NuvolaSensorDescription(
         key="notes_count",

@@ -219,6 +219,12 @@ def board_documents() -> list[dict[str, Any]]:
     ]
 
 
+def documents_page(student_id, board_id, limit, offset=0, *, documents=None):
+    """Una pagina di documenti, come la risposta {count, data} di Nuvola."""
+    docs = board_documents() if documents is None else documents
+    return docs[offset : offset + limit], len(docs)
+
+
 def _vote(materia, valutazione, numero, data, fa_media=True, tipo="ORALE"):
     """Voto nella forma reale di /voti."""
     return {
@@ -284,7 +290,7 @@ def make_api_mock() -> MagicMock:
     api.get_lessons = AsyncMock(side_effect=lessons_for)
     api.get_events = AsyncMock(side_effect=events_for)
     api.get_boards = AsyncMock(return_value=[{"id": 7, "nome": "Bacheca tutori"}])
-    api.get_board_documents = AsyncMock(return_value=(board_documents(), 117))
+    api.get_board_documents = AsyncMock(side_effect=documents_page)
     api.get_payments = AsyncMock(
         return_value=[
             {"nomeAlunno": "Marco", "cognomeAlunno": "Rossi", "importo": 10},

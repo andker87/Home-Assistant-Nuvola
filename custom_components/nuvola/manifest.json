@@ -8,5 +8,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/andker87/Home-Assistant-Nuvola/issues",
   "requirements": [],
-  "version": "0.5.0-beta1"
+  "version": "0.5.0-beta2"
 }
