@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import UpdateFailed
@@ -12,6 +14,9 @@ from custom_components.nuvola.coordinator import (
     NuvolaFamilyCoordinator,
     _date,
     _num,
+    date_chunks,
+    subject_entry,
+    summarize_lessons,
 )
 
 from .conftest import TODAY, make_api_mock
@@ -35,18 +40,59 @@ def test_date_formats(raw):
     assert _date(raw).isoformat() == "2026-11-20"
 
 
-async def test_homework_collected_by_day(hass: HomeAssistant):
+async def test_homework_collected_in_16_day_chunks(hass: HomeAssistant):
     api = make_api_mock()
     data = await NuvolaCoordinator(hass, api, 101)._async_update_data()
 
+    # il risultato è ordinato per data anche se Nuvola non lo ordina
     assert [(h["data"], h["materia"]) for h in data["homework"]] == [
         ("2026-12-01", "Matematica"),
         ("2026-12-01", "Italiano"),
         ("2026-12-02", "Inglese"),
     ]
-    # 14 giorni di compiti, una chiamata per giorno, data nel formato gg-mm-aaaa
-    assert api.get_homework.await_count == 14
-    assert api.get_homework.await_args_list[0].args == (101, "01-12-2026")
+    # 30 giorni di default = 2 richieste (16 + 14), non 30
+    assert [call.args[1:] for call in api.get_homework_range.await_args_list] == [
+        (date(2026, 12, 1), date(2026, 12, 16)),
+        (date(2026, 12, 17), date(2026, 12, 30)),
+    ]
+
+
+async def test_homework_horizon_is_configurable(hass: HomeAssistant):
+    api = make_api_mock()
+    await NuvolaCoordinator(hass, api, 101, homework_days=40)._async_update_data()
+
+    assert [call.args[1:] for call in api.get_homework_range.await_args_list] == [
+        (date(2026, 12, 1), date(2026, 12, 16)),
+        (date(2026, 12, 17), date(2027, 1, 1)),
+        (date(2027, 1, 2), date(2027, 1, 9)),
+    ]
+
+
+async def test_homework_beyond_the_old_14_days_is_seen(hass: HomeAssistant):
+    """Compiti per le vacanze: consegna a 25 giorni da oggi."""
+    api = make_api_mock()
+    original = api.get_homework_range.side_effect
+
+    def with_holiday(student_id, start, end):
+        items = original(student_id, start, end)
+        if start <= date(2026, 12, 26) <= end:
+            items.append(
+                {
+                    "materia": "Italiano",
+                    "descrizioneCompito": ["Leggere il libro"],
+                    "docente": "Verdi",
+                    "dataAssegnazione": "2026-12-22T00:00:00+01:00",
+                    "dataConsegna": "2026-12-26T00:00:00+01:00",
+                    "allegati": [],
+                }
+            )
+        return items
+
+    api.get_homework_range.side_effect = with_holiday
+    data = await NuvolaCoordinator(hass, api, 101)._async_update_data()
+
+    assert data["homework"][-1]["data"] == "2026-12-26"
+    assert data["homework"][-1]["descrizione"] == "Leggere il libro"
 
 
 async def test_homework_text_and_details(hass: HomeAssistant):
@@ -65,19 +111,36 @@ async def test_homework_text_and_details(hass: HomeAssistant):
     assert data["homework"][1]["allegati"] == 0
 
 
-async def test_homework_day_failure_is_skipped(hass: HomeAssistant):
+async def test_homework_chunk_failure_is_skipped(hass: HomeAssistant):
     api = make_api_mock()
-    original = api.get_homework.side_effect
+    original = api.get_homework_range.side_effect
+    calls = []
 
-    def flaky(student_id, day):
-        if day == "01-12-2026":
+    def flaky(student_id, start, end):
+        calls.append(start)
+        if len(calls) == 1:
             raise NuvolaApiError("boom")
-        return original(student_id, day)
+        return original(student_id, start, end)
 
-    api.get_homework.side_effect = flaky
+    api.get_homework_range.side_effect = flaky
     data = await NuvolaCoordinator(hass, api, 101)._async_update_data()
 
-    assert [h["materia"] for h in data["homework"]] == ["Inglese"]
+    assert len(calls) == 2  # il secondo blocco viene letto lo stesso
+    assert data["homework"] == []  # quelli del primo blocco mancano
+
+
+def test_date_chunks():
+    assert list(date_chunks(date(2026, 12, 1), date(2026, 12, 16))) == [
+        (date(2026, 12, 1), date(2026, 12, 16))
+    ]
+    assert list(date_chunks(date(2026, 12, 1), date(2026, 12, 17))) == [
+        (date(2026, 12, 1), date(2026, 12, 16)),
+        (date(2026, 12, 17), date(2026, 12, 17)),
+    ]
+    assert list(date_chunks(date(2026, 12, 2), date(2026, 12, 1))) == []
+    # nessun blocco supera i 16 giorni inclusi (15 di differenza)
+    for start, end in date_chunks(date(2026, 12, 1), date(2027, 3, 1)):
+        assert (end - start).days <= 15
 
 
 async def test_lessons_flattened_newest_day_first(hass: HomeAssistant):
@@ -112,18 +175,17 @@ async def test_lesson_details(hass: HomeAssistant):
     assert data["lessons"][0]["allegati"] == 0
 
 
-async def test_lessons_cover_five_calendar_days_without_sunday(hass: HomeAssistant):
+async def test_lessons_one_request_for_the_last_five_days(hass: HomeAssistant):
     api = make_api_mock()
     await NuvolaCoordinator(hass, api, 101)._async_update_data()
 
-    # 01/12/2026 è martedì: oggi e i 4 giorni precedenti, ma la domenica non si chiede
-    days = [call.args[1] for call in api.get_lessons.await_args_list]
-    assert days == ["01-12-2026", "30-11-2026", "28-11-2026", "27-11-2026"]
+    # oggi e i 4 giorni precedenti, in una sola richiesta
+    api.get_lessons_range.assert_awaited_once_with(101, date(2026, 11, 27), date(2026, 12, 1))
 
 
 async def test_lessons_failure_is_not_fatal(hass: HomeAssistant):
     api = make_api_mock()
-    api.get_lessons.side_effect = NuvolaApiError("non disponibile")
+    api.get_lessons_range.side_effect = NuvolaApiError("non disponibile")
 
     data = await NuvolaCoordinator(hass, api, 101)._async_update_data()
 
@@ -376,3 +438,100 @@ async def test_family_invalid_credentials_start_reauth(hass: HomeAssistant):
 
     with pytest.raises(ConfigEntryAuthFailed):
         await NuvolaFamilyCoordinator(hass, api, [101], 25)._async_update_data()
+
+
+async def test_subject_list_numeric_student(hass: HomeAssistant):
+    data = await NuvolaCoordinator(hass, make_api_mock(), 101)._async_update_data()
+
+    assert data["period_name"] is None or isinstance(data["period_name"], str)
+    maths = data["subject_list"][0]
+    assert maths["materia"] == "MATEMATICA"
+    assert maths["media"] == 8.0
+    assert maths["numero_voti"] == 2
+    assert maths["voti"][0] == {"data": "2026-11-20", "valutazione": "8", "numero": 8.0}
+    assert maths["voti"][1]["numero"] == 7.5
+    # materia senza voti: presente, vuota
+    assert data["subject_list"][2] == {
+        "materia": "SERVIZIO MENSA",
+        "media": None,
+        "voti": [],
+        "numero_voti": 0,
+    }
+
+
+async def test_subject_list_judgments_have_no_numbers(hass: HomeAssistant):
+    data = await NuvolaCoordinator(hass, make_api_mock(), 102)._async_update_data()
+
+    geography = data["subject_list"][0]
+    assert geography["media"] is None
+    assert [(v["data"], v["valutazione"], v["numero"]) for v in geography["voti"]] == [
+        ("2026-11-16", "Intermedio", None),
+        ("2026-11-02", "Avanzato", None),
+    ]
+
+
+def test_subject_entry_tolerates_missing_fields():
+    assert subject_entry({"nomeMateria": "ARTE"}) == {
+        "materia": "ARTE",
+        "media": None,
+        "voti": [],
+        "numero_voti": 0,
+    }
+
+
+def _lesson(hour, subject="MATEMATICA", topic="Divisioni", day="2026-11-30", teacher="Verdi"):
+    return {
+        "data": day,
+        "ora": hour,
+        "dalle": f"{hour + 7:02d}:15",
+        "alle": f"{hour + 8:02d}:15",
+        "materia": subject,
+        "docente": teacher,
+        "tipo": "Lezione ordinaria",
+        "argomento": topic,
+        "descrizione": "",
+        "note": "",
+        "allegati": 0,
+        "video": 0,
+    }
+
+
+def test_summary_merges_consecutive_hours():
+    summary = summarize_lessons([_lesson(1), _lesson(2), _lesson(3, "GEOGRAFIA", "Climi")])
+
+    assert [(x["ore"], x["materia"], x["dalle"], x["alle"]) for x in summary] == [
+        ("1ª-2ª", "MATEMATICA", "08:15", "10:15"),
+        ("3ª", "GEOGRAFIA", "10:15", "11:15"),
+    ]
+    assert "ora" not in summary[0]
+
+
+def test_summary_does_not_merge_gaps_or_different_topics():
+    summary = summarize_lessons(
+        [_lesson(1), _lesson(3), _lesson(4, topic="Frazioni"), _lesson(5, teacher="Rossi")]
+    )
+
+    assert [x["ore"] for x in summary] == ["1ª", "3ª", "4ª", "5ª"]
+
+
+def test_summary_does_not_merge_across_days():
+    summary = summarize_lessons([_lesson(8, day="2026-11-30"), _lesson(1, day="2026-11-27")])
+
+    assert [(x["data"], x["ore"]) for x in summary] == [
+        ("2026-11-30", "8ª"),
+        ("2026-11-27", "1ª"),
+    ]
+
+
+def test_summary_same_hour_twice_is_one_entry():
+    """Due righe identiche nella stessa ora (compresenza) non allungano l'intervallo."""
+    summary = summarize_lessons([_lesson(2), _lesson(2)])
+
+    assert [x["ore"] for x in summary] == ["2ª"]
+
+
+def test_summary_empty_and_unknown_hour():
+    assert summarize_lessons([]) == []
+    entry = _lesson(1)
+    entry["ora"] = None
+    assert summarize_lessons([entry, dict(entry)])[0]["ore"] is None

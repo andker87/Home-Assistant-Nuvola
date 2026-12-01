@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -129,6 +130,39 @@ def lessons_for(student_id: int, day: str) -> list[dict[str, Any]]:
     return [{"classe": "3A", "classeId": 7, "ore": hours}] if hours else []
 
 
+def _days(start, end):
+    day = start
+    while day <= end:
+        yield day
+        day += timedelta(days=1)
+
+
+def homework_range(student_id: int, start, end) -> list[dict[str, Any]]:
+    """Compiti tra due date, come la richiesta per intervalli di Nuvola: elenco piatto,
+    con i giorni non in ordine e la data di consegna in ogni compito."""
+    per_day = []
+    for day in _days(start, end):
+        stamp = f"{day.isoformat()}T00:00:00+01:00"
+        per_day.append(
+            [
+                {**item, "dataConsegna": stamp}
+                for item in homework_for(student_id, f"{day:%d-%m-%Y}")
+            ]
+        )
+    return [item for day_items in reversed(per_day) for item in day_items]
+
+
+def lessons_range(student_id: int, start, end) -> list[dict[str, Any]]:
+    """Argomenti tra due date: un solo blocco con tutte le ore, ognuna col suo giorno."""
+    hours = []
+    for day in _days(start, end):
+        for block in lessons_for(student_id, f"{day:%d-%m-%Y}"):
+            hours.extend(
+                {**hour, "giorno": f"{day.isoformat()}T00:00:00+01:00"} for hour in block["ore"]
+            )
+    return [{"classe": "3A", "classeId": 7, "ore": hours}] if hours else []
+
+
 def _absence(ident, day, kind, *, justified, justifiable):
     """Assenza nella forma reale di /assenze."""
     return {
@@ -225,6 +259,31 @@ def documents_page(student_id, board_id, limit, offset=0, *, documents=None):
     return docs[offset : offset + limit], len(docs)
 
 
+def subjects_for(student_id: int, period_id: int) -> list[dict[str, Any]]:
+    """Vista per materia: Marco ha voti numerici, Giulia (primaria) giudizi."""
+
+    def subject(ident, name, votes, media=None):
+        return {
+            "id": ident,
+            "materia": name,
+            "conteggioVoti": len(votes),
+            "media": media,
+            "tipo": None,
+            "voti": [{"data": f"{day}T00:00:00+01:00", "valutazione": v} for day, v in votes],
+        }
+
+    if student_id == 101:
+        return [
+            subject(1, "MATEMATICA", [("2026-11-20", "8"), ("2026-11-05", "7½")], "8,0"),
+            subject(2, "ITALIANO", [("2026-11-25", "7")], "7"),
+            subject(3, "SERVIZIO MENSA", []),
+        ]
+    return [
+        subject(4, "GEOGRAFIA", [("2026-11-16", "Intermedio"), ("2026-11-02", "Avanzato")]),
+        subject(5, "ARTE E IMMAGINE", []),
+    ]
+
+
 def _vote(materia, valutazione, numero, data, fa_media=True, tipo="ORALE"):
     """Voto nella forma reale di /voti."""
     return {
@@ -273,9 +332,7 @@ def make_api_mock() -> MagicMock:
         ]
     )
     api.get_votes = AsyncMock(side_effect=votes_for)
-    api.get_subject_votes = AsyncMock(
-        return_value=[{"materia": "Matematica", "media": "8,0"}, {"media": "7"}]
-    )
+    api.get_subject_votes = AsyncMock(side_effect=subjects_for)
     api.get_absences = AsyncMock(
         return_value=[
             _absence(1, "2026-11-25", "ASSENZA", justified=True, justifiable=False),
@@ -286,8 +343,8 @@ def make_api_mock() -> MagicMock:
     )
     api.get_notes = AsyncMock(return_value=[])
     api.get_notification_count = AsyncMock(return_value=3)
-    api.get_homework = AsyncMock(side_effect=homework_for)
-    api.get_lessons = AsyncMock(side_effect=lessons_for)
+    api.get_homework_range = AsyncMock(side_effect=homework_range)
+    api.get_lessons_range = AsyncMock(side_effect=lessons_range)
     api.get_events = AsyncMock(side_effect=events_for)
     api.get_boards = AsyncMock(return_value=[{"id": 7, "nome": "Bacheca tutori"}])
     api.get_board_documents = AsyncMock(side_effect=documents_page)

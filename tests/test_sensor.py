@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.nuvola.sensor import _amount, _clean_title, _is_due, _payments_attrs
+from custom_components.nuvola.sensor import (
+    _amount,
+    _clean_title,
+    _is_due,
+    _next_due,
+    _payments_attrs,
+)
 
 
 @pytest.mark.parametrize(
@@ -136,3 +142,38 @@ def test_overdue_payments(freezer):
 )
 def test_clean_title(raw, expected):
     assert _clean_title(raw) == expected
+
+
+def _hw(day, subject="Matematica"):
+    return {"data": day, "materia": subject, "descrizione": "x"}
+
+
+def test_next_due_skips_the_weekend(freezer):
+    freezer.move_to("2026-12-04 18:00:00")  # venerdì sera
+    data = {"homework": [_hw("2026-12-04"), _hw("2026-12-07"), _hw("2026-12-07", "Storia")]}
+
+    result = _next_due(data)
+
+    assert result["data"] == "2026-12-07"
+    assert result["giorni_mancanti"] == 3
+    assert [x["materia"] for x in result["elenco"]] == ["Matematica", "Storia"]
+
+
+def test_next_due_tomorrow(freezer):
+    freezer.move_to("2026-12-01 08:00:00")
+    result = _next_due({"homework": [_hw("2026-12-01"), _hw("2026-12-02"), _hw("2026-12-09")]})
+
+    assert result["data"] == "2026-12-02"
+    assert result["giorni_mancanti"] == 1
+    assert len(result["elenco"]) == 1  # solo la prima data, non quelle dopo
+
+
+def test_next_due_nothing_ahead(freezer):
+    freezer.move_to("2026-12-01 08:00:00")
+
+    assert _next_due({"homework": [_hw("2026-12-01")]}) == {
+        "data": None,
+        "giorni_mancanti": None,
+        "elenco": [],
+    }
+    assert _next_due({}) == {"data": None, "giorni_mancanti": None, "elenco": []}

@@ -15,14 +15,18 @@ from .api import (
 )
 from .const import (
     CONF_BOARD_DOCUMENTS,
+    CONF_HOMEWORK_DAYS,
     CONF_PASSWORD,
     CONF_STUDENT_IDS,
     CONF_USERNAME,
     DEFAULT_BOARD_DOCUMENTS,
+    DEFAULT_HOMEWORK_DAYS,
     DOMAIN,
     MAX_BOARD_DOCUMENTS,
+    MAX_HOMEWORK_DAYS,
     MAX_STUDENTS,
     MIN_BOARD_DOCUMENTS,
+    MIN_HOMEWORK_DAYS,
 )
 
 
@@ -229,7 +233,18 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
                     ),
                     MAX_BOARD_DOCUMENTS,
                 )
-                new_options = {**self.config_entry.options, CONF_BOARD_DOCUMENTS: documents}
+                days = min(
+                    max(
+                        int(user_input.get(CONF_HOMEWORK_DAYS, DEFAULT_HOMEWORK_DAYS)),
+                        MIN_HOMEWORK_DAYS,
+                    ),
+                    MAX_HOMEWORK_DAYS,
+                )
+                new_options = {
+                    **self.config_entry.options,
+                    CONF_BOARD_DOCUMENTS: documents,
+                    CONF_HOMEWORK_DAYS: days,
+                }
                 self.hass.config_entries.async_update_entry(
                     self.config_entry,
                     data={
@@ -273,6 +288,19 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
                         selector.NumberSelectorConfig(
                             min=MIN_BOARD_DOCUMENTS,
                             max=MAX_BOARD_DOCUMENTS,
+                            step=1,
+                            mode=selector.NumberSelectorMode.BOX,
+                        )
+                    ),
+                    vol.Optional(
+                        CONF_HOMEWORK_DAYS,
+                        default=self.config_entry.options.get(
+                            CONF_HOMEWORK_DAYS, DEFAULT_HOMEWORK_DAYS
+                        ),
+                    ): selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=MIN_HOMEWORK_DAYS,
+                            max=MAX_HOMEWORK_DAYS,
                             step=1,
                             mode=selector.NumberSelectorMode.BOX,
                         )

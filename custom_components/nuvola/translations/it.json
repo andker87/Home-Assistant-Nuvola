@@ -41,10 +41,11 @@
     "step": {
       "init": {
         "title": "Studenti Nuvola",
-        "description": "Modifica gli studenti collegati (al massimo 5) e quanti documenti recenti mostrare nell'elenco delle bacheche della scuola, da 10 a 200. I non letti si contano sempre su tutti.",
+        "description": "Modifica gli studenti collegati (al massimo 5), quanti documenti recenti mostrare nell'elenco delle bacheche (da 10 a 200) e fino a quanti giorni avanti cercare i compiti (da 14 a 90).",
         "data": {
           "student_ids": "Studenti",
-          "board_documents": "Documenti di bacheca da mostrare"
+          "board_documents": "Documenti di bacheca da mostrare",
+          "homework_days": "Giorni di compiti da cercare in avanti"
         }
       }
     }

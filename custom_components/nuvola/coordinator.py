@@ -18,8 +18,9 @@ from .api import NuvolaApi, NuvolaApiError, NuvolaAuthError, NuvolaInvalidCreden
 from .const import (
     BOARD_FETCH_CAP,
     BOARD_PAGE_SIZE,
-    COMPITI_DAYS,
+    DEFAULT_HOMEWORK_DAYS,
     LESSON_DAYS,
+    MAX_RANGE_DAYS,
     UPDATE_INTERVAL_MINUTES,
 )
 
@@ -119,12 +120,21 @@ def homework_entry(item: dict[str, Any], day: date) -> dict[str, Any]:
     }
 
 
-def lesson_entries(blocks: list[dict[str, Any]], day: date) -> list[dict[str, Any]]:
-    """Argomenti di una giornata: Nuvola li raggruppa per ora di lezione."""
+def date_chunks(start: date, end: date, size: int = MAX_RANGE_DAYS):
+    """Intervalli di al massimo `size` giorni: Nuvola rifiuta quelli più lunghi."""
+    while start <= end:
+        stop = min(start + timedelta(days=size - 1), end)
+        yield start, stop
+        start = stop + timedelta(days=1)
+
+
+def lesson_entries(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Argomenti: Nuvola li raggruppa per ora di lezione, con il giorno in ogni ora."""
     entries: list[dict[str, Any]] = []
     for block in blocks:
         for hour in block.get("ore") or []:
-            if not isinstance(hour, dict):
+            day = _date(hour.get("giorno")) if isinstance(hour, dict) else None
+            if day is None:
                 continue
             for topic in hour.get("argomenti") or []:
                 if not isinstance(topic, dict):
@@ -148,6 +158,70 @@ def lesson_entries(blocks: list[dict[str, Any]], day: date) -> list[dict[str, An
                     }
                 )
     return entries
+
+
+def subject_entry(item: dict[str, Any]) -> dict[str, Any]:
+    """Materia con i suoi voti (giudizi o numeri), dal più recente."""
+    votes = [
+        {
+            "data": _iso(vote.get("data")),
+            "valutazione": vote.get("valutazione"),
+            # Numero solo se il voto è numerico (medie e superiori); None per i giudizi.
+            "numero": _num(vote.get("valutazione")),
+        }
+        for vote in item.get("voti") or []
+        if isinstance(vote, dict)
+    ]
+    return {
+        "materia": item.get("materia") or item.get("nomeMateria"),
+        "media": _num(item.get("media")),
+        "voti": votes,
+        "numero_voti": len(votes),
+    }
+
+
+def _lesson_key(entry: dict[str, Any]) -> tuple:
+    return (
+        entry["data"],
+        entry["materia"],
+        entry["argomento"],
+        entry["descrizione"],
+        entry["docente"],
+        entry["tipo"],
+    )
+
+
+def summarize_lessons(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Unisce le ore consecutive con la stessa materia e lo stesso argomento."""
+    groups: list[dict[str, Any]] = []
+    for entry in entries:
+        last = groups[-1] if groups else None
+        hour = entry["ora"]
+        if (
+            last is not None
+            and hour is not None
+            and last["last"] is not None
+            and last["key"] == _lesson_key(entry)
+            and hour in (last["last"], last["last"] + 1)
+        ):
+            if hour != last["last"]:
+                last["last"] = hour
+                last["entry"]["alle"] = entry["alle"]
+            continue
+        groups.append(
+            {"key": _lesson_key(entry), "first": hour, "last": hour, "entry": dict(entry)}
+        )
+
+    summary = []
+    for group in groups:
+        first, last = group["first"], group["last"]
+        item = group["entry"]
+        item.pop("ora")
+        item["ore"] = (
+            None if first is None else f"{first}ª" if first == last else f"{first}ª-{last}ª"
+        )
+        summary.append(item)
+    return summary
 
 
 def vote_entry(vote: dict[str, Any]) -> dict[str, Any]:
@@ -240,9 +314,12 @@ def student_name(student: dict[str, Any]) -> str:
 
 
 class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    def __init__(self, hass, api: NuvolaApi, student_id: int) -> None:
+    def __init__(
+        self, hass, api: NuvolaApi, student_id: int, homework_days: int = DEFAULT_HOMEWORK_DAYS
+    ) -> None:
         self.api = api
         self.student_id = student_id
+        self.homework_days = homework_days
 
         super().__init__(
             hass,
@@ -288,36 +365,34 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             homework: list[dict[str, Any]] = []
             today = dt_util.now().date()
 
-            for offset in range(COMPITI_DAYS):
-                day = today + timedelta(days=offset)
+            # Una richiesta ogni 16 giorni invece di una per giorno.
+            for start, end in date_chunks(today, today + timedelta(days=self.homework_days - 1)):
                 try:
-                    items = await self.api.get_homework(
-                        self.student_id,
-                        day.strftime("%d-%m-%Y"),
-                    )
+                    items = await self.api.get_homework_range(self.student_id, start, end)
                 except NuvolaApiError as err:
-                    _LOGGER.warning(
-                        "Compiti non disponibili per %s: %s",
-                        day,
-                        err,
-                    )
+                    _LOGGER.warning("Compiti non disponibili dal %s al %s: %s", start, end, err)
                     continue
-
-                homework.extend(homework_entry(item, day) for item in items)
+                for item in items:
+                    day = _date(item.get("dataConsegna"))
+                    if day is not None:
+                        homework.append(homework_entry(item, day))
+            # Nuvola li restituisce senza ordinarli per data.
+            homework.sort(key=lambda entry: entry["data"])
 
             # Argomenti delle lezioni: oggi e i giorni precedenti, dal più recente.
             # Alcune scuole non li compilano: un errore non è un problema.
             lessons: list[dict[str, Any]] = []
-            for offset in range(LESSON_DAYS):
-                day = today - timedelta(days=offset)
-                if day.weekday() == 6:  # domenica
-                    continue
-                try:
-                    blocks = await self.api.get_lessons(self.student_id, day.strftime("%d-%m-%Y"))
-                except NuvolaApiError as err:
-                    _LOGGER.debug("Argomenti non disponibili per %s: %s", day, err)
-                    continue
-                lessons.extend(lesson_entries(blocks, day))
+            try:
+                blocks = await self.api.get_lessons_range(
+                    self.student_id, today - timedelta(days=LESSON_DAYS - 1), today
+                )
+            except NuvolaApiError as err:
+                _LOGGER.debug("Argomenti non disponibili: %s", err)
+            else:
+                lessons = lesson_entries(blocks)
+                # Giorni dal più recente, ore in ordine.
+                lessons.sort(key=lambda entry: entry["ora"] or 0)
+                lessons.sort(key=lambda entry: entry["data"], reverse=True)
 
             events: list[dict[str, Any]] = []
             for endpoint, origin in (
@@ -393,6 +468,8 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "current_period": current_period,
                 "votes": visible_votes,
                 "subjects": subjects,
+                "subject_list": [subject_entry(item) for item in subjects],
+                "period_name": (current_period or {}).get("nome"),
                 "absences": absences,
                 "absence_list": absence_list,
                 "unjustified_list": unjustified,
@@ -402,6 +479,7 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "notifications": notifications,
                 "homework": homework,
                 "lessons": lessons,
+                "lessons_summary": summarize_lessons(lessons),
                 "events": events,
                 "payments": payments,
                 "stats": {

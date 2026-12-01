@@ -6,6 +6,7 @@ import base64
 import json
 import re
 import time
+from datetime import date
 from unittest.mock import AsyncMock
 
 import pytest
@@ -214,3 +215,29 @@ async def test_get_board_documents_offset(api, mocked):
     params = next(iter(mocked.requests.values()))[0].kwargs["params"]
     assert params["offset"] == 200
     assert params["limit"] == 200
+
+
+HOMEWORK_RANGE_URL = re.compile(
+    re.escape(API_BASE + "/alunno/101/compito/elenco/30-11-2026/06-12-2026") + r".*"
+)
+LESSONS_RANGE_URL = re.compile(
+    re.escape(API_BASE + "/alunno/101/argomento-lezione/elenco/27-11-2026/01-12-2026") + r".*"
+)
+
+
+async def test_get_homework_range_path(api, mocked):
+    mocked.get(HOMEWORK_RANGE_URL, payload={"valori": [{"materia": "Italiano"}]})
+
+    items = await api.get_homework_range(101, date(2026, 11, 30), date(2026, 12, 6))
+
+    assert items == [{"materia": "Italiano"}]
+    request = next(iter(mocked.requests.values()))[0]
+    assert request.kwargs["params"] == {"contextAlunno": 101}
+
+
+async def test_get_lessons_range_path(api, mocked):
+    mocked.get(LESSONS_RANGE_URL, payload={"valori": [{"classe": "3A", "ore": []}]})
+
+    blocks = await api.get_lessons_range(101, date(2026, 11, 27), date(2026, 12, 1))
+
+    assert blocks == [{"classe": "3A", "ore": []}]
