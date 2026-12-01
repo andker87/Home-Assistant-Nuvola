@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import time
+from datetime import date
 from html import unescape
 from html.parser import HTMLParser
 from typing import Any
@@ -751,15 +752,14 @@ class NuvolaApi:
 
         return 0
 
-    async def get_homework(
-        self,
-        student_id: int,
-        date_ddmmyyyy: str,
+    async def get_homework_range(
+        self, student_id: int, start: date, end: date
     ) -> list[dict[str, Any]]:
+        """Compiti con consegna tra due date, estremi inclusi (al massimo 16 giorni)."""
         return self.values(
             await self._request(
                 "GET",
-                f"/alunno/{student_id}/compito/elenco/{date_ddmmyyyy}",
+                f"/alunno/{student_id}/compito/elenco/{start:%d-%m-%Y}/{end:%d-%m-%Y}",
                 params={"contextAlunno": student_id},
             )
         )
@@ -777,15 +777,14 @@ class NuvolaApi:
             )
         )
 
-    async def get_lessons(
-        self,
-        student_id: int,
-        date_ddmmyyyy: str,
+    async def get_lessons_range(
+        self, student_id: int, start: date, end: date
     ) -> list[dict[str, Any]]:
+        """Argomenti delle lezioni tra due date, estremi inclusi (al massimo 16 giorni)."""
         return self.values(
             await self._request(
                 "GET",
-                f"/alunno/{student_id}/argomento-lezione/elenco/{date_ddmmyyyy}",
+                f"/alunno/{student_id}/argomento-lezione/elenco/{start:%d-%m-%Y}/{end:%d-%m-%Y}",
                 params={"contextAlunno": student_id},
             )
         )

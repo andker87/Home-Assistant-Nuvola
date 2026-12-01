@@ -167,3 +167,32 @@ async def test_options_board_documents_out_of_range_rejected(
         await hass.config_entries.options.async_configure(
             result["flow_id"], {CONF_STUDENT_IDS: ["101"], "board_documents": documents}
         )
+
+
+async def test_options_save_homework_days(hass: HomeAssistant, mock_api):
+    entry = MockConfigEntry(
+        domain=DOMAIN, data=ENTRY_DATA, unique_id="genitore@example.com", version=2
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_STUDENT_IDS: ["101"], "homework_days": 60}
+    )
+
+    assert entry.options["homework_days"] == 60
+    assert entry.options["board_documents"] == 25  # l'altra opzione resta al predefinito
+
+
+@pytest.mark.parametrize("days", [13, 91, 500])
+async def test_options_homework_days_out_of_range_rejected(hass: HomeAssistant, mock_api, days):
+    entry = MockConfigEntry(
+        domain=DOMAIN, data=ENTRY_DATA, unique_id="genitore@example.com", version=2
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_STUDENT_IDS: ["101"], "homework_days": days}
+        )

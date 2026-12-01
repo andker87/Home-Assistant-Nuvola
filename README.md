@@ -99,8 +99,10 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
 
 ## 🚀 Funzioni
 
-- 📚 **Compiti di oggi e dei prossimi 14 giorni**, per ogni figlio, con materia, descrizione e
-  docente
+- 📚 **Compiti di oggi e dei prossimi giorni** (30 di default, da 14 a 90 in **Configura**, così si
+  vedono anche i compiti per le vacanze), con materia, descrizione e docente
+- ⏭ **Prossima consegna**: la prima data con compiti dopo oggi, con i giorni che mancano; il venerdì
+  sera risponde lunedì
 - 🔔 **"Compiti presenti oggi"**: un interruttore acceso o spento, comodo per le automazioni
 - 🗓 **Calendario "Scadenze e compiti"**: ogni compito diventa un evento
 - 📖 **Argomenti delle lezioni**: cosa è stato fatto in classe oggi e nei giorni scorsi, ora per ora
@@ -120,10 +122,12 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
 | Entità | Cosa mostra |
 |---|---|
 | 📚 **Compiti oggi** | Numero di compiti con consegna oggi; l'elenco è nell'attributo `elenco` |
-| 📚 **Compiti prossimi giorni** | Compiti dei prossimi 14 giorni; nell'attributo `elenco` ognuno ha data di consegna, materia, testo, docente, data di assegnazione e numero di allegati |
+| 📚 **Compiti prossimi giorni** | Compiti dei prossimi giorni (vedi sopra); nell'attributo `elenco` ognuno ha data di consegna, materia, testo, docente, data di assegnazione e numero di allegati |
+| ⏭ **Prossima consegna** | Quanti compiti ci sono nella prima data dopo oggi; gli attributi hanno `data`, `giorni_mancanti` ed `elenco` |
 | 🔔 **Compiti presenti oggi** | Acceso se oggi c'è almeno un compito |
-| 📖 **Lezioni di oggi** | Argomenti svolti oggi; nell'attributo `elenco` ognuno ha ora, materia, docente, argomento, descrizione, note, allegati e video |
-| 📖 **Lezioni recenti** | Gli argomenti di oggi e dei 4 giorni precedenti, dal più recente |
+| 📖 **Lezioni di oggi** | Argomenti svolti oggi; `elenco` ha ogni ora (materia, docente, argomento, descrizione, note, allegati, video) e `riepilogo` unisce le ore consecutive con lo stesso argomento ("1ª-2ª") |
+| 📖 **Lezioni recenti** | Gli argomenti di oggi e dei 4 giorni precedenti, dal più recente, con `elenco` e `riepilogo` |
+| 📝 **Voti per materia** | Le materie con almeno un voto; `elenco` ha tutte le materie con i voti e le date (giudizi o numeri), anche se alla primaria non c'è la media |
 | 🗓 **Scadenze e compiti** | Calendario con un evento di tutto il giorno per ogni compito, nel giorno di consegna |
 | 📝 **Ultimo voto**, **Numero voti** | Ultimo voto con materia e tipo, e voti registrati; l'attributo `ultimi_voti` ha gli ultimi 10 nell'ordine dell'app |
 | 📝 **Media** | Media dei voti che fanno media; compare al primo voto numerico e non c'è alla primaria, dove i voti sono giudizi |
@@ -376,6 +380,7 @@ minorenni**: oscurali prima di condividere screenshot o log.
   quadrimestre)
 - 📋 **Questionari**: un avviso quando ce n'è uno da compilare
 - 🪪 **Account SPID/CIE**, tramite il cookie di sessione del browser
+- 📆 **Voti di altri periodi** (2° quadrimestre, intero anno)
 - 🕒 Data di giustifica e annotazioni delle assenze (richiedono una richiesta di dettaglio per voce)
 - 🌍 Traduzione in inglese
 

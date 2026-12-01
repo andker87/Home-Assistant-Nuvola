@@ -387,3 +387,20 @@ async def test_lesson_summary_attribute(hass: HomeAssistant, mock_api):
     ]
     recent = hass.states.get(_entity_id(hass, "sensor", "101_lessons_recent"))
     assert len(recent.attributes["riepilogo"]) == 4
+
+
+async def test_homework_days_option_reaches_the_coordinator(hass: HomeAssistant, mock_api):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=ENTRY_DATA,
+        options={"homework_days": 60},
+        unique_id="genitore@example.com",
+        version=2,
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert all(c.homework_days == 60 for c in entry.runtime_data.coordinators.values())
+    # 60 giorni = 4 richieste per figlio (16 + 16 + 16 + 12), 8 in tutto
+    assert mock_api.get_homework_range.await_count == 8
