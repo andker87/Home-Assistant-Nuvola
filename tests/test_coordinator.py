@@ -75,6 +75,57 @@ async def test_homework_day_failure_is_skipped(hass: HomeAssistant):
     assert [h["materia"] for h in data["homework"]] == ["Inglese"]
 
 
+async def test_lessons_flattened_newest_day_first(hass: HomeAssistant):
+    data = await NuvolaCoordinator(hass, make_api_mock(), 101)._async_update_data()
+
+    assert [(x["data"], x["ora"], x["materia"]) for x in data["lessons"]] == [
+        ("2026-12-01", 1, "MATEMATICA"),
+        ("2026-12-01", 2, "ITALIANO"),
+        ("2026-12-01", 2, "INGLESE"),
+        ("2026-11-30", 1, "STORIA"),
+    ]
+
+
+async def test_lesson_details(hass: HomeAssistant):
+    data = await NuvolaCoordinator(hass, make_api_mock(), 101)._async_update_data()
+
+    assert data["lessons"][1] == {
+        "data": "2026-12-01",
+        "ora": 2,
+        "dalle": "09:15",
+        "alle": "10:15",
+        "materia": "ITALIANO",
+        "docente": "FERRARI DANIELA",
+        "tipo": "Lezione ordinaria",
+        "argomento": "Lettura brano pag. 88",
+        "descrizione": "Prima parte\nSeconda parte",
+        "note": "Portare il quaderno",
+        "allegati": 1,
+        "video": 2,
+    }
+    assert data["lessons"][0]["descrizione"] == ""
+    assert data["lessons"][0]["allegati"] == 0
+
+
+async def test_lessons_cover_five_calendar_days_without_sunday(hass: HomeAssistant):
+    api = make_api_mock()
+    await NuvolaCoordinator(hass, api, 101)._async_update_data()
+
+    # 01/12/2026 è martedì: oggi e i 4 giorni precedenti, ma la domenica non si chiede
+    days = [call.args[1] for call in api.get_lessons.await_args_list]
+    assert days == ["01-12-2026", "30-11-2026", "28-11-2026", "27-11-2026"]
+
+
+async def test_lessons_failure_is_not_fatal(hass: HomeAssistant):
+    api = make_api_mock()
+    api.get_lessons.side_effect = NuvolaApiError("non disponibile")
+
+    data = await NuvolaCoordinator(hass, api, 101)._async_update_data()
+
+    assert data["lessons"] == []
+    assert len(data["homework"]) == 3  # il resto continua a funzionare
+
+
 async def test_stats(hass: HomeAssistant):
     data = await NuvolaCoordinator(hass, make_api_mock(), 101)._async_update_data()
 

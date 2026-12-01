@@ -188,6 +188,25 @@ async def test_calendar_all_day_events(hass: HomeAssistant, mock_api):
     assert "location" not in matematica
 
 
+async def test_lesson_sensors(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+
+    today = hass.states.get(_entity_id(hass, "sensor", "101_lessons_today"))
+    recent = hass.states.get(_entity_id(hass, "sensor", "101_lessons_recent"))
+    giulia = hass.states.get(_entity_id(hass, "sensor", "102_lessons_today"))
+
+    assert today.state == "3"
+    assert [x["materia"] for x in today.attributes["elenco"]] == [
+        "MATEMATICA",
+        "ITALIANO",
+        "INGLESE",
+    ]
+    assert recent.state == "4"
+    assert recent.attributes["elenco"][-1]["materia"] == "STORIA"
+    assert giulia.state == "0"
+    assert giulia.attributes["elenco"] == []
+
+
 async def test_unload_closes_session(hass: HomeAssistant, mock_api):
     entry = await _setup(hass)
 

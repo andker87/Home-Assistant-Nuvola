@@ -25,6 +25,14 @@ def today_iso() -> str:
     return dt_util.now().date().isoformat()
 
 
+# --- Lezioni -------------------------------------------------------------------
+
+
+def _lessons_today_list(data):
+    today = today_iso()
+    return [x for x in data.get("lessons", []) if x["data"] == today]
+
+
 # --- Voti ----------------------------------------------------------------------
 
 
@@ -214,6 +222,20 @@ SENSORS: tuple[NuvolaSensorDescription, ...] = (
         icon="mdi:book-clock",
         value_fn=lambda d: len(d.get("homework", [])),
         attrs_fn=lambda d: {"elenco": d.get("homework", [])},
+    ),
+    NuvolaSensorDescription(
+        key="lessons_today",
+        name="Lezioni di oggi",
+        icon="mdi:notebook-outline",
+        value_fn=lambda d: len(_lessons_today_list(d)),
+        attrs_fn=lambda d: {"elenco": _lessons_today_list(d)},
+    ),
+    NuvolaSensorDescription(
+        key="lessons_recent",
+        name="Lezioni recenti",
+        icon="mdi:notebook-multiple",
+        value_fn=lambda d: len(d.get("lessons", [])),
+        attrs_fn=lambda d: {"elenco": d.get("lessons", [])},
     ),
     NuvolaSensorDescription(
         key="events",

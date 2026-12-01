@@ -15,7 +15,7 @@ from homeassistant.helpers.update_coordinator import (
 from homeassistant.util import dt as dt_util
 
 from .api import NuvolaApi, NuvolaApiError, NuvolaInvalidCredentials
-from .const import COMPITI_DAYS, UPDATE_INTERVAL_MINUTES
+from .const import COMPITI_DAYS, LESSON_DAYS, UPDATE_INTERVAL_MINUTES
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -111,6 +111,37 @@ def homework_entry(item: dict[str, Any], day: date) -> dict[str, Any]:
         "assegnato_il": assigned.isoformat() if assigned else None,
         "allegati": len(attachments) if isinstance(attachments, list) else 0,
     }
+
+
+def lesson_entries(blocks: list[dict[str, Any]], day: date) -> list[dict[str, Any]]:
+    """Argomenti di una giornata: Nuvola li raggruppa per ora di lezione."""
+    entries: list[dict[str, Any]] = []
+    for block in blocks:
+        for hour in block.get("ore") or []:
+            if not isinstance(hour, dict):
+                continue
+            for topic in hour.get("argomenti") or []:
+                if not isinstance(topic, dict):
+                    continue
+                attachments = topic.get("allegati")
+                videos = topic.get("video_youtube")
+                entries.append(
+                    {
+                        "data": day.isoformat(),
+                        "ora": hour.get("numeroOra"),
+                        "dalle": hour.get("inizioOra"),
+                        "alle": hour.get("fineOra"),
+                        "materia": topic.get("materia"),
+                        "docente": topic.get("docente"),
+                        "tipo": topic.get("tipo"),
+                        "argomento": _text(topic.get("nomeArgomento")),
+                        "descrizione": _text(topic.get("descrizioneEstesa")),
+                        "note": _text(topic.get("annotazioni")),
+                        "allegati": len(attachments) if isinstance(attachments, list) else 0,
+                        "video": len(videos) if isinstance(videos, list) else 0,
+                    }
+                )
+    return entries
 
 
 def vote_entry(vote: dict[str, Any]) -> dict[str, Any]:
@@ -214,6 +245,20 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
                 homework.extend(homework_entry(item, day) for item in items)
 
+            # Argomenti delle lezioni: oggi e i giorni precedenti, dal più recente.
+            # Alcune scuole non li compilano: un errore non è un problema.
+            lessons: list[dict[str, Any]] = []
+            for offset in range(LESSON_DAYS):
+                day = today - timedelta(days=offset)
+                if day.weekday() == 6:  # domenica
+                    continue
+                try:
+                    blocks = await self.api.get_lessons(self.student_id, day.strftime("%d-%m-%Y"))
+                except NuvolaApiError as err:
+                    _LOGGER.debug("Argomenti non disponibili per %s: %s", day, err)
+                    continue
+                lessons.extend(lesson_entries(blocks, day))
+
             events: list[dict[str, Any]] = []
             for endpoint in (
                 "eventi-classe",
@@ -283,6 +328,7 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "notes": notes,
                 "notifications": notifications,
                 "homework": homework,
+                "lessons": lessons,
                 "events": events,
                 "payments": payments,
                 "stats": {

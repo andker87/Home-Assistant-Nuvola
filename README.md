@@ -103,6 +103,7 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
   docente
 - 🔔 **"Compiti presenti oggi"**: un interruttore acceso o spento, comodo per le automazioni
 - 🗓 **Calendario "Scadenze e compiti"**: ogni compito diventa un evento
+- 📖 **Argomenti delle lezioni**: cosa è stato fatto in classe oggi e nei giorni scorsi, ora per ora
 - 📝 **Voti**: ultimo voto (anche i giudizi della primaria) e media, dove i voti sono numerici
 - 🚸 **Assenze, ritardi e uscite anticipate**, con le assenze da giustificare
 - 🗒 **Note** dei docenti e **notifiche non lette**
@@ -120,6 +121,8 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
 | 📚 **Compiti oggi** | Numero di compiti con consegna oggi; l'elenco è nell'attributo `elenco` |
 | 📚 **Compiti prossimi giorni** | Compiti dei prossimi 14 giorni; nell'attributo `elenco` ognuno ha data di consegna, materia, testo, docente, data di assegnazione e numero di allegati |
 | 🔔 **Compiti presenti oggi** | Acceso se oggi c'è almeno un compito |
+| 📖 **Lezioni di oggi** | Argomenti svolti oggi; nell'attributo `elenco` ognuno ha ora, materia, docente, argomento, descrizione, note, allegati e video |
+| 📖 **Lezioni recenti** | Gli argomenti di oggi e dei 4 giorni precedenti, dal più recente |
 | 🗓 **Scadenze e compiti** | Calendario con un evento di tutto il giorno per ogni compito, nel giorno di consegna |
 | 📝 **Ultimo voto**, **Numero voti** | Ultimo voto con materia e tipo, e voti registrati |
 | 📝 **Media** | Media dei voti che fanno media; compare al primo voto numerico e non c'è alla primaria, dove i voti sono giudizi |
@@ -312,7 +315,6 @@ minorenni**: oscurali prima di condividere screenshot o log.
 
 - 🪪 **Account SPID/CIE**, tramite il cookie di sessione del browser
 - 📌 **Bacheche digitali** della scuola: circolari e comunicazioni
-- 📖 **Argomenti delle lezioni**: cosa è stato fatto in classe ogni giorno
 - 🩺 **Diagnostica** scaricabile, con i dati personali oscurati
 
 ### Più avanti
