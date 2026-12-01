@@ -1,0 +1,22 @@
+# Compiti di oggi e prossima consegna di un figlio.
+# Sostituisci NOME con il nome del dispositivo (vedi README in questa cartella).
+type: markdown
+title: Compiti
+content: |
+  {%- set giorni = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'] -%}
+  {%- set oggi = state_attr('sensor.nuvola_NOME_compiti_oggi', 'elenco') or [] -%}
+  {%- set prossima = 'sensor.nuvola_NOME_prossima_consegna' -%}
+  {%- set data = state_attr(prossima, 'data') -%}
+  ### Per oggi
+  {% for c in oggi -%}
+  - **{{ c.materia }}**: {{ c.descrizione | replace('\n', ' ') }}
+  {% else -%}
+  _Niente da consegnare oggi_ 🎉
+  {% endfor %}
+  {%- if data %}
+  {% set d = strptime(data, '%Y-%m-%d') %}
+  ### Prossima consegna: {{ 'domani' if state_attr(prossima, 'giorni_mancanti') == 1 else giorni[d.weekday()] ~ ' ' ~ d.strftime('%d/%m') }}
+  {% for c in state_attr(prossima, 'elenco') -%}
+  - **{{ c.materia }}**: {{ c.descrizione | replace('\n', ' ') }}
+  {% endfor %}
+  {%- endif %}

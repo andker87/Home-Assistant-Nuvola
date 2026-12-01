@@ -1,0 +1,20 @@
+# Prossima consegna di tutti i figli, uno sotto l'altro: adatta a un tablet o a una TV.
+# Sostituisci NOME1 e NOME2 con i nomi dei dispositivi (aggiungine altri nell'elenco).
+type: markdown
+content: |
+  {%- set figli = [('NOME1', 'Primo figlio'), ('NOME2', 'Secondo figlio')] -%}
+  {%- set giorni = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'] -%}
+  {% for nome, etichetta in figli -%}
+  {%- set s = 'sensor.nuvola_' ~ nome ~ '_prossima_consegna' -%}
+  {%- set data = state_attr(s, 'data') -%}
+  ## {{ etichetta }}
+  {% if data -%}
+  {%- set d = strptime(data, '%Y-%m-%d') -%}
+  **{{ 'Per domani' if state_attr(s, 'giorni_mancanti') == 1 else 'Per ' ~ giorni[d.weekday()] ~ ' ' ~ d.strftime('%d/%m') }}**
+  {% for c in state_attr(s, 'elenco') -%}
+  - {{ c.materia }}: {{ c.descrizione | replace('\n', ' ') }}
+  {% endfor %}
+  {%- else -%}
+  _Nessun compito in vista_ 🎉
+  {% endif %}
+  {% endfor %}

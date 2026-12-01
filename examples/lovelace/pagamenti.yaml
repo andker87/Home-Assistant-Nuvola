@@ -1,0 +1,15 @@
+# Pagamenti da fare, con quelli scaduti evidenziati.
+type: markdown
+title: Pagamenti
+content: |
+  {%- set p = 'sensor.nuvola_NOME_pagamenti_da_pagare' -%}
+  {% if states(p) | int(0) == 0 -%}
+  ✅ Nessun pagamento da fare
+  {% else -%}
+  **Da pagare: {{ '%.2f' | format(state_attr(p, 'totale_da_pagare') | float(0)) }} €**
+  {%- if state_attr(p, 'scaduti') | int(0) > 0 %} — ⚠️ {{ state_attr(p, 'scaduti') }} scaduti ({{ '%.2f' | format(state_attr(p, 'totale_scaduto') | float(0)) }} €){% endif %}
+
+  {% for x in state_attr(p, 'da_pagare') -%}
+  - {{ '🔴' if x.scaduto else '🟡' }} {{ x.tassa }}: {{ x.importo }}{% if x.scadenza %} (entro {{ x.scadenza[8:10] }}/{{ x.scadenza[5:7] }}){% endif %}
+  {% endfor %}
+  {%- endif %}

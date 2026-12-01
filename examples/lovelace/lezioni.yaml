@@ -1,0 +1,11 @@
+# Cosa si è fatto in classe oggi, con le ore consecutive unite.
+type: markdown
+title: Lezioni di oggi
+content: |
+  {%- set lezioni = state_attr('sensor.nuvola_NOME_lezioni_di_oggi', 'riepilogo') or [] -%}
+  {# Il servizio mensa non è una lezione: togli la condizione "if" per vederlo. #}
+  {% for l in lezioni if 'mensa' not in (l.materia | lower) -%}
+  - **{{ l.ore }}ª ({{ l.dalle }}-{{ l.alle }})** {{ l.materia | title }}: {{ l.argomento }}
+  {% else -%}
+  _Ancora nessun argomento registrato oggi_
+  {% endfor %}

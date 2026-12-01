@@ -327,8 +327,8 @@ def make_api_mock() -> MagicMock:
     api.get_students = AsyncMock(return_value=STUDENTS)
     api.get_periods = AsyncMock(
         return_value=[
-            {"id": 1, "descrizione": "Primo quadrimestre", "corrente": True},
-            {"id": 2, "descrizione": "Secondo quadrimestre", "corrente": False},
+            {"id": 1, "nome": "1° QUADRIMESTRE", "corrente": True},
+            {"id": 2, "nome": "2° QUADRIMESTRE", "corrente": False},
         ]
     )
     api.get_votes = AsyncMock(side_effect=votes_for)

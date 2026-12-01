@@ -1,0 +1,25 @@
+# Variante con le carte Mushroom (da installare da HACS): chip colorati per un figlio.
+type: vertical-stack
+cards:
+  - type: custom:mushroom-template-card
+    entity: sensor.nuvola_NOME_compiti_oggi
+    primary: Compiti oggi
+    secondary: "{{ states('sensor.nuvola_NOME_compiti_oggi') }} da consegnare"
+    icon: mdi:book-open-page-variant
+    icon_color: "{{ 'orange' if states('sensor.nuvola_NOME_compiti_oggi') | int(0) > 0 else 'green' }}"
+  - type: custom:mushroom-template-card
+    entity: sensor.nuvola_NOME_prossima_consegna
+    primary: Prossima consegna
+    secondary: >-
+      {% set g = state_attr('sensor.nuvola_NOME_prossima_consegna', 'giorni_mancanti') %}
+      {{ 'Niente in vista' if g is none else 'Domani' if g == 1 else 'Tra ' ~ g ~ ' giorni' }}
+    icon: mdi:calendar-arrow-right
+    icon_color: "{{ 'red' if state_attr('sensor.nuvola_NOME_prossima_consegna', 'giorni_mancanti') == 1 else 'blue' }}"
+  - type: custom:mushroom-template-card
+    entity: sensor.nuvola_NOME_pagamenti_da_pagare
+    primary: Pagamenti
+    secondary: >-
+      {% set s = state_attr('sensor.nuvola_NOME_pagamenti_da_pagare', 'scaduti') | int(0) %}
+      {{ 'Nessuno da fare' if states('sensor.nuvola_NOME_pagamenti_da_pagare') | int(0) == 0 else (s ~ ' scaduti' if s > 0 else states('sensor.nuvola_NOME_pagamenti_da_pagare') ~ ' da pagare') }}
+    icon: mdi:cash-clock
+    icon_color: "{{ 'red' if state_attr('sensor.nuvola_NOME_pagamenti_da_pagare', 'scaduti') | int(0) > 0 else 'green' }}"

@@ -1,0 +1,14 @@
+# Colpo d'occhio su un figlio, senza modelli: solo carte standard di Home Assistant.
+type: glance
+title: Scuola
+entities:
+  - entity: sensor.nuvola_NOME_compiti_oggi
+    name: Compiti oggi
+  - entity: sensor.nuvola_NOME_prossima_consegna
+    name: Prossima consegna
+  - entity: sensor.nuvola_NOME_ultimo_voto
+    name: Ultimo voto
+  - entity: sensor.nuvola_NOME_assenze_non_giustificate
+    name: Da giustificare
+  - entity: sensor.nuvola_NOME_pagamenti_da_pagare
+    name: Pagamenti

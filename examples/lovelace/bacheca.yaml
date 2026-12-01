@@ -1,0 +1,17 @@
+# Bacheca della scuola: documenti non letti e adesioni in scadenza.
+# Usa il dispositivo "Nuvola - Famiglia": non serve cambiare nulla.
+type: markdown
+title: Bacheca
+content: |
+  {%- set nl = 'sensor.nuvola_famiglia_bacheca_documenti_non_letti' -%}
+  {%- set ad = 'sensor.nuvola_famiglia_bacheca_adesioni_in_scadenza' -%}
+  **Non letti: {{ states(nl) }}**
+  {% for d in (state_attr(nl, 'elenco') or [])[:5] -%}
+  - {{ d.titolo }}{% if d.pubblicato_il %} _({{ d.pubblicato_il[8:10] }}/{{ d.pubblicato_il[5:7] }})_{% endif %}
+  {% endfor %}
+  {%- if states(ad) | int(0) > 0 %}
+  **Adesioni in scadenza: {{ states(ad) }}**
+  {% for d in state_attr(ad, 'elenco') -%}
+  - {{ d.titolo }} (entro {{ d.scadenza_adesione[8:10] }}/{{ d.scadenza_adesione[5:7] }})
+  {% endfor %}
+  {%- endif %}

@@ -1,0 +1,13 @@
+# Voti per materia nel periodo in corso, anche con i giudizi della primaria.
+type: markdown
+title: Voti
+content: |
+  {%- set materie = state_attr('sensor.nuvola_NOME_voti_per_materia', 'elenco') or [] -%}
+  {%- set periodo = state_attr('sensor.nuvola_NOME_voti_per_materia', 'periodo') -%}
+  {% if periodo %}_{{ periodo | title }}_{% endif %}
+
+  | Materia | Voti |
+  |---|---|
+  {% for m in materie if m.voti -%}
+  | {{ m.materia | title }} | {% for v in m.voti %}{{ v.valutazione }} ({{ v.data[8:10] }}/{{ v.data[5:7] }}){{ ', ' if not loop.last }}{% endfor %} |
+  {% endfor %}
