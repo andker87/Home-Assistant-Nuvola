@@ -369,10 +369,12 @@ minorenni**: oscurali prima di condividere screenshot o log.
 
 ### Più avanti (servono dati veri con cui provarle)
 
-- 🗓 **Colloqui**: vedere quelli prenotati e lo storico
+- 🗓 **Colloqui** (sola lettura): il prossimo colloquio prenotato con data, ora e docente, lo
+  storico dei colloqui svolti e un avviso quando si liberano posti prenotabili
 - 📝 **Note disciplinari**: elenco e testo
-- 🔔 Documenti di scrutinio (pagelle), questionari e materiali dei docenti: un avviso quando ce n'è
-  uno nuovo
+- 🎓 **Documenti di scrutinio**: un avviso quando compare una pagella nuova (si può provare a fine
+  quadrimestre)
+- 📋 **Questionari**: un avviso quando ce n'è uno da compilare
 - 🪪 **Account SPID/CIE**, tramite il cookie di sessione del browser
 - 🕒 Data di giustifica e annotazioni delle assenze (richiedono una richiesta di dettaglio per voce)
 - 🌍 Traduzione in inglese
@@ -392,6 +394,12 @@ sviluppo alla cieca. Se la tua scuola le usa e vuoi aiutare a provarle, scrivi i
 - ✅ **Segnare come letto o archiviare** dai sensori, e aprire il dettaglio di un documento: può
   cambiare lo stato nell'app
 - 🕐 **Ore di assenza** (scuole medie e superiori): non sono nei dati che leggiamo
+- 📞 **Prenotare o annullare colloqui** da Home Assistant: occupa il posto di un docente, quindi ha
+  effetti su altre persone, e un tocco sbagliato su una dashboard condivisa prenota senza volerlo
+- 📤 **Caricare materiali verso i docenti**: è l'invio di file personali dal tuo account
+- ✍️ **Compilare questionari** da Home Assistant
+- 📄 **Modulistica** (autodichiarazioni e moduli): sono documenti da scaricare o compilare, non dati
+  per una dashboard
 - 📅 **Calendario di Nuvola**: vuoto nella scuola con cui è stato provato e senza dati non è
   verificabile; compiti ed eventi, che di solito contiene, li leggiamo già
 - 👨‍👩‍👧 **Un dispositivo "Famiglia" per i pagamenti**: restano per alunno; il dispositivo Famiglia c'è
