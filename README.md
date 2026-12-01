@@ -365,16 +365,21 @@ minorenni**: oscurali prima di condividere screenshot o log.
 ### In programma
 
 - 🃏 **Card Lovelace** per tablet, telefoni e TV: compiti, lezioni, bacheca e pagamenti
-- 🗓 **Colloqui**: vedere quelli prenotati e lo storico
-- 📝 **Note disciplinari**: elenco e testo, quando ci sono dati con cui provarle
 - 🩺 **Diagnostica** scaricabile, con i dati personali oscurati
 
-### Più avanti
+### Più avanti (servono dati veri con cui provarle)
 
+- 🗓 **Colloqui**: vedere quelli prenotati e lo storico
+- 📝 **Note disciplinari**: elenco e testo
+- 🔔 Documenti di scrutinio (pagelle), questionari e materiali dei docenti: un avviso quando ce n'è
+  uno nuovo
 - 🪪 **Account SPID/CIE**, tramite il cookie di sessione del browser
-- 🔔 Documenti di scrutinio (pagelle), questionari e materiali dei docenti: un avviso quando ce n'è uno nuovo
 - 🕒 Data di giustifica e annotazioni delle assenze (richiedono una richiesta di dettaglio per voce)
 - 🌍 Traduzione in inglese
+
+Ogni scuola usa Nuvola in modo diverso: le funzioni che non si possono provare su dati reali non le
+sviluppo alla cieca. Se la tua scuola le usa e vuoi aiutare a provarle, scrivi in una
+[issue](https://github.com/andker87/Home-Assistant-Nuvola/issues).
 
 ### Valutate ed escluse
 
@@ -384,11 +389,13 @@ minorenni**: oscurali prima di condividere screenshot o log.
   vista dai bambini, è un rischio
 - 📎 **Scaricare o aprire gli allegati** dei documenti: richiede l'accesso ai file con il tuo
   account e contengono dati personali
-- ✅ **Segnare come letto o archiviare** dai sensori: cambierebbe lo stato nell'app
+- ✅ **Segnare come letto o archiviare** dai sensori, e aprire il dettaglio di un documento: può
+  cambiare lo stato nell'app
 - 🕐 **Ore di assenza** (scuole medie e superiori): non sono nei dati che leggiamo
-- 📅 **Calendario di Nuvola**: da valutare se aggiunge qualcosa oltre a compiti ed eventi
-- 👨‍👩‍👧 **Un dispositivo "Famiglia" per i pagamenti**: restano per alunno; il dispositivo Famiglia c'è solo
-  per ciò che è dell'account
+- 📅 **Calendario di Nuvola**: vuoto nella scuola con cui è stato provato e senza dati non è
+  verificabile; compiti ed eventi, che di solito contiene, li leggiamo già
+- 👨‍👩‍👧 **Un dispositivo "Famiglia" per i pagamenti**: restano per alunno; il dispositivo Famiglia c'è
+  solo per ciò che è dell'account
 
 ---
 
