@@ -230,18 +230,24 @@ async def test_absence_list_newest_first_with_to_justify(hass: HomeAssistant):
         ("Uscita", "2026-09-22"),
     ]
     assert [a["data"] for a in data["to_justify"]] == ["2026-11-27"]
+    assert [a["data"] for a in data["unjustified_list"]] == ["2026-11-27"]
     assert data["stats"]["unjustified_count"] == 1
 
 
-async def test_absence_not_justifiable_is_not_to_justify(hass: HomeAssistant):
+async def test_unjustified_counts_all_even_if_not_justifiable(hass: HomeAssistant):
+    """Le assenze recenti hanno giustificabile=false ma l'app le dà come non giustificate."""
     api = make_api_mock()
     api.get_absences.return_value = [
-        {"data": "2026-11-27", "tipo": "ASSENZA", "giustificata": False, "giustificabile": False}
+        {"data": "2026-12-01", "tipo": "ASSENZA", "giustificata": False, "giustificabile": False},
+        {"data": "2026-11-30", "tipo": "ASSENZA", "giustificata": False, "giustificabile": False},
+        {"data": "2026-11-20", "tipo": "ASSENZA", "giustificata": False, "giustificabile": True},
+        {"data": "2026-11-10", "tipo": "ASSENZA", "giustificata": True, "giustificabile": False},
     ]
     data = await NuvolaCoordinator(hass, api, 101)._async_update_data()
 
-    assert data["to_justify"] == []
-    assert data["absence_list"][0]["da_giustificare"] is False
+    assert data["stats"]["unjustified_count"] == 3
+    assert len(data["unjustified_list"]) == 3
+    assert [a["data"] for a in data["to_justify"]] == ["2026-11-20"]
 
 
 async def test_recent_votes_follow_api_order(hass: HomeAssistant):
@@ -265,10 +271,11 @@ async def test_family_documents_deduplicated_across_students(hass: HomeAssistant
     data = await NuvolaFamilyCoordinator(hass, api, [101, 102], 25)._async_update_data()
 
     assert data["boards"] == ["Bacheca tutori"]
-    assert data["total"] == 117
+    assert data["total"] == 4
     assert [d["id"] for d in data["documents"]] == [30, 29, 28, 27]
     assert api.get_boards.await_count == 2  # una per figlio, perché serve il contesto
-    api.get_board_documents.assert_awaited_once_with(101, 7, 25)  # ma i documenti una volta sola
+    # i documenti si leggono una volta sola, a pagine da 200
+    api.get_board_documents.assert_awaited_once_with(101, 7, 200, 0)
 
 
 async def test_family_document_fields(hass: HomeAssistant):
@@ -290,10 +297,53 @@ async def test_family_document_fields(hass: HomeAssistant):
     }
 
 
-async def test_family_limit_is_applied(hass: HomeAssistant):
+async def test_family_limit_only_shortens_the_list(hass: HomeAssistant):
     data = await NuvolaFamilyCoordinator(hass, make_api_mock(), [101], 2)._async_update_data()
 
     assert [d["id"] for d in data["documents"]] == [30, 29]
+    # ma l'elenco completo resta a disposizione dei conteggi
+    assert [d["id"] for d in data["all_documents"]] == [30, 29, 28, 27]
+
+
+async def test_family_reads_all_pages(hass: HomeAssistant):
+    """450 documenti: tre pagine (200, 200, 50), non una sola."""
+    from .conftest import documents_page
+
+    big = [
+        {
+            "id": n,
+            "oggetto": f"Documento {n}",
+            "dataPubblicazione": "2026-11-01T00:00:00+01:00",
+            "metadata": {"isRead": n % 3 != 0},
+        }
+        for n in range(450, 0, -1)
+    ]
+    api = make_api_mock()
+    api.get_board_documents.side_effect = lambda s, b, limit, offset=0: documents_page(
+        s, b, limit, offset, documents=big
+    )
+
+    data = await NuvolaFamilyCoordinator(hass, api, [101], 25)._async_update_data()
+
+    assert [call.args[3] for call in api.get_board_documents.await_args_list] == [0, 200, 400]
+    assert data["total"] == 450
+    assert len(data["all_documents"]) == 450
+    assert len(data["documents"]) == 25
+
+
+async def test_family_stops_at_safety_cap(hass: HomeAssistant):
+    from .conftest import documents_page
+
+    huge = [{"id": n, "metadata": {"isRead": True}} for n in range(5000, 0, -1)]
+    api = make_api_mock()
+    api.get_board_documents.side_effect = lambda s, b, limit, offset=0: documents_page(
+        s, b, limit, offset, documents=huge
+    )
+
+    data = await NuvolaFamilyCoordinator(hass, api, [101], 25)._async_update_data()
+
+    assert api.get_board_documents.await_count == 5  # 1000 documenti al massimo
+    assert len(data["all_documents"]) == 1000
 
 
 async def test_family_without_boards(hass: HomeAssistant):

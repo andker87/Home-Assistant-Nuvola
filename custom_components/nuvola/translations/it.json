@@ -41,10 +41,10 @@
     "step": {
       "init": {
         "title": "Studenti Nuvola",
-        "description": "Modifica gli studenti collegati (al massimo 5) e quanti documenti recenti delle bacheche della scuola controllare, da 10 a 200.",
+        "description": "Modifica gli studenti collegati (al massimo 5) e quanti documenti recenti mostrare nell'elenco delle bacheche della scuola, da 10 a 200. I non letti si contano sempre su tutti.",
         "data": {
           "student_ids": "Studenti",
-          "board_documents": "Documenti di bacheca da controllare"
+          "board_documents": "Documenti di bacheca da mostrare"
         }
       }
     }
