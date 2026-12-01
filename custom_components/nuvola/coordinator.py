@@ -307,13 +307,16 @@ def document_entry(item: dict[str, Any], board_name: Any, board_id: int) -> dict
 
 
 def _vote_key(vote: dict[str, Any]) -> str:
-    """Impronta di un voto: Nuvola non dà un identificativo."""
+    """Impronta di un voto: Nuvola non dà un identificativo.
+
+    La descrizione non c'è di proposito: se il docente la corregge non è un voto nuovo.
+    Due voti uguali nello stesso giorno restano distinti perché si contano.
+    """
     parts = (
         _iso(vote.get("data")),
         vote.get("nomeMateria") or vote.get("materia"),
         vote.get("valutazione", vote.get("valore")),
         vote.get("tipologia") or vote.get("tipo"),
-        vote.get("descrizione"),
     )
     return "|".join(str(part or "") for part in parts)
 

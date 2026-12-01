@@ -263,3 +263,16 @@ async def test_remove_entry_deletes_store(hass: HomeAssistant, mock_api, hass_st
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert key not in hass_storage
+
+
+async def test_corrected_vote_description_is_not_news(hass: HomeAssistant, freezer, mock_api):
+    entry = await _setup(hass)
+    entity_id = _entity(hass, "event", "101_news")
+
+    mock_api.get_votes = AsyncMock(
+        side_effect=lambda sid: [
+            {**vote, "descrizione": "Testo corretto"} for vote in votes_for(sid)
+        ]
+    )
+    await _refresh(hass, entry, freezer)
+    assert hass.states.get(entity_id).state == "unknown"
