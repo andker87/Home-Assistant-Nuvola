@@ -61,6 +61,6 @@ confrontare stati. Esempio in [`examples/automazioni`](../examples/automazioni).
 - **Una volta sola**: ciò che è già stato segnalato non scatta di nuovo, neanche se Nuvola per un
   momento non lo restituisce. Lo "già visto" è salvato su disco e sopravvive ai riavvii.
 - I voti non hanno un identificativo in Nuvola: un voto è "lo stesso" se hanno uguali data,
-  materia, valutazione, tipo e descrizione.
+  materia, valutazione e tipo: se il docente corregge la descrizione non è un voto nuovo.
 - I compiti nuovi si riconoscono da data di consegna, materia e data di assegnazione: se il docente
   corregge solo il testo non è una novità.
