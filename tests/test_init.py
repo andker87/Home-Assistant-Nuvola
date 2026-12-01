@@ -347,3 +347,43 @@ async def test_event_sensors(hass: HomeAssistant, mock_api):
     adhesions = hass.states.get(_entity_id(hass, "sensor", "101_event_adhesions"))
     assert adhesions.state == "1"  # l'altra circolare ha già l'adesione espressa
     assert adhesions.attributes["elenco"][0]["origine"] == "classe"
+
+
+async def test_subject_votes_sensor_for_judgments(hass: HomeAssistant, mock_api):
+    """Alla primaria non c'è la Media, ma la vista per materia sì."""
+    await _setup(hass)
+
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("sensor", DOMAIN, "102_average") is None
+
+    giulia = hass.states.get(_entity_id(hass, "sensor", "102_subject_votes"))
+    assert giulia.state == "1"  # una materia con voti
+    assert [m["materia"] for m in giulia.attributes["elenco"]] == ["GEOGRAFIA", "ARTE E IMMAGINE"]
+    assert giulia.attributes["elenco"][0]["voti"][0]["valutazione"] == "Intermedio"
+
+    marco = hass.states.get(_entity_id(hass, "sensor", "101_subject_votes"))
+    assert marco.state == "2"
+    assert marco.attributes["elenco"][0]["media"] == 8.0
+
+
+async def test_next_due_sensor(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+
+    marco = hass.states.get(_entity_id(hass, "sensor", "101_homework_next_due"))
+    assert marco.state == "1"
+    assert marco.attributes["data"] == "2026-12-02"
+    assert marco.attributes["giorni_mancanti"] == 1
+    assert marco.attributes["elenco"][0]["materia"] == "Inglese"
+
+
+async def test_lesson_summary_attribute(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+
+    today = hass.states.get(_entity_id(hass, "sensor", "101_lessons_today"))
+    assert [(x["ore"], x["materia"]) for x in today.attributes["riepilogo"]] == [
+        ("1ª", "MATEMATICA"),
+        ("2ª", "ITALIANO"),
+        ("2ª", "INGLESE"),
+    ]
+    recent = hass.states.get(_entity_id(hass, "sensor", "101_lessons_recent"))
+    assert len(recent.attributes["riepilogo"]) == 4

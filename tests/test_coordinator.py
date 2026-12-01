@@ -12,6 +12,8 @@ from custom_components.nuvola.coordinator import (
     NuvolaFamilyCoordinator,
     _date,
     _num,
+    subject_entry,
+    summarize_lessons,
 )
 
 from .conftest import TODAY, make_api_mock
@@ -376,3 +378,100 @@ async def test_family_invalid_credentials_start_reauth(hass: HomeAssistant):
 
     with pytest.raises(ConfigEntryAuthFailed):
         await NuvolaFamilyCoordinator(hass, api, [101], 25)._async_update_data()
+
+
+async def test_subject_list_numeric_student(hass: HomeAssistant):
+    data = await NuvolaCoordinator(hass, make_api_mock(), 101)._async_update_data()
+
+    assert data["period_name"] is None or isinstance(data["period_name"], str)
+    maths = data["subject_list"][0]
+    assert maths["materia"] == "MATEMATICA"
+    assert maths["media"] == 8.0
+    assert maths["numero_voti"] == 2
+    assert maths["voti"][0] == {"data": "2026-11-20", "valutazione": "8", "numero": 8.0}
+    assert maths["voti"][1]["numero"] == 7.5
+    # materia senza voti: presente, vuota
+    assert data["subject_list"][2] == {
+        "materia": "SERVIZIO MENSA",
+        "media": None,
+        "voti": [],
+        "numero_voti": 0,
+    }
+
+
+async def test_subject_list_judgments_have_no_numbers(hass: HomeAssistant):
+    data = await NuvolaCoordinator(hass, make_api_mock(), 102)._async_update_data()
+
+    geography = data["subject_list"][0]
+    assert geography["media"] is None
+    assert [(v["data"], v["valutazione"], v["numero"]) for v in geography["voti"]] == [
+        ("2026-11-16", "Intermedio", None),
+        ("2026-11-02", "Avanzato", None),
+    ]
+
+
+def test_subject_entry_tolerates_missing_fields():
+    assert subject_entry({"nomeMateria": "ARTE"}) == {
+        "materia": "ARTE",
+        "media": None,
+        "voti": [],
+        "numero_voti": 0,
+    }
+
+
+def _lesson(hour, subject="MATEMATICA", topic="Divisioni", day="2026-11-30", teacher="Verdi"):
+    return {
+        "data": day,
+        "ora": hour,
+        "dalle": f"{hour + 7:02d}:15",
+        "alle": f"{hour + 8:02d}:15",
+        "materia": subject,
+        "docente": teacher,
+        "tipo": "Lezione ordinaria",
+        "argomento": topic,
+        "descrizione": "",
+        "note": "",
+        "allegati": 0,
+        "video": 0,
+    }
+
+
+def test_summary_merges_consecutive_hours():
+    summary = summarize_lessons([_lesson(1), _lesson(2), _lesson(3, "GEOGRAFIA", "Climi")])
+
+    assert [(x["ore"], x["materia"], x["dalle"], x["alle"]) for x in summary] == [
+        ("1ª-2ª", "MATEMATICA", "08:15", "10:15"),
+        ("3ª", "GEOGRAFIA", "10:15", "11:15"),
+    ]
+    assert "ora" not in summary[0]
+
+
+def test_summary_does_not_merge_gaps_or_different_topics():
+    summary = summarize_lessons(
+        [_lesson(1), _lesson(3), _lesson(4, topic="Frazioni"), _lesson(5, teacher="Rossi")]
+    )
+
+    assert [x["ore"] for x in summary] == ["1ª", "3ª", "4ª", "5ª"]
+
+
+def test_summary_does_not_merge_across_days():
+    summary = summarize_lessons([_lesson(8, day="2026-11-30"), _lesson(1, day="2026-11-27")])
+
+    assert [(x["data"], x["ore"]) for x in summary] == [
+        ("2026-11-30", "8ª"),
+        ("2026-11-27", "1ª"),
+    ]
+
+
+def test_summary_same_hour_twice_is_one_entry():
+    """Due righe identiche nella stessa ora (compresenza) non allungano l'intervallo."""
+    summary = summarize_lessons([_lesson(2), _lesson(2)])
+
+    assert [x["ore"] for x in summary] == ["2ª"]
+
+
+def test_summary_empty_and_unknown_hour():
+    assert summarize_lessons([]) == []
+    entry = _lesson(1)
+    entry["ora"] = None
+    assert summarize_lessons([entry, dict(entry)])[0]["ore"] is None

@@ -29,12 +29,34 @@ def today_iso() -> str:
     return dt_util.now().date().isoformat()
 
 
+# --- Compiti: prossima consegna --------------------------------------------------
+
+
+def _next_due(data):
+    """Compiti della prima data dopo oggi in cui c'è qualcosa da consegnare."""
+    today = dt_util.now().date()
+    upcoming = [x for x in data.get("homework", []) if x["data"] > today.isoformat()]
+    if not upcoming:
+        return {"data": None, "giorni_mancanti": None, "elenco": []}
+    day = min(x["data"] for x in upcoming)
+    return {
+        "data": day,
+        "giorni_mancanti": (_date(day) - today).days,
+        "elenco": [x for x in upcoming if x["data"] == day],
+    }
+
+
 # --- Lezioni -------------------------------------------------------------------
 
 
 def _lessons_today_list(data):
     today = today_iso()
     return [x for x in data.get("lessons", []) if x["data"] == today]
+
+
+def _lessons_today_summary(data):
+    today = today_iso()
+    return [x for x in data.get("lessons_summary", []) if x["data"] == today]
 
 
 # --- Voti ----------------------------------------------------------------------
@@ -245,6 +267,18 @@ SENSORS: tuple[NuvolaSensorDescription, ...] = (
         attrs_fn=_last_vote_attrs,
     ),
     NuvolaSensorDescription(
+        key="subject_votes",
+        name="Voti per materia",
+        icon="mdi:format-list-bulleted-square",
+        # Materie con almeno un voto; l'elenco ha tutte le materie, anche senza voti.
+        value_fn=lambda d: sum(1 for x in d.get("subject_list", []) if x["voti"]),
+        attrs_fn=lambda d: {
+            "periodo": d.get("period_name"),
+            "elenco": d.get("subject_list", []),
+        },
+        exists_fn=lambda d: bool(d.get("subject_list")),
+    ),
+    NuvolaSensorDescription(
         key="vote_count",
         name="Numero voti",
         icon="mdi:format-list-numbered",
@@ -306,18 +340,31 @@ SENSORS: tuple[NuvolaSensorDescription, ...] = (
         attrs_fn=lambda d: {"elenco": d.get("homework", [])},
     ),
     NuvolaSensorDescription(
+        key="homework_next_due",
+        name="Prossima consegna",
+        icon="mdi:calendar-arrow-right",
+        value_fn=lambda d: len(_next_due(d)["elenco"]),
+        attrs_fn=_next_due,
+    ),
+    NuvolaSensorDescription(
         key="lessons_today",
         name="Lezioni di oggi",
         icon="mdi:notebook-outline",
         value_fn=lambda d: len(_lessons_today_list(d)),
-        attrs_fn=lambda d: {"elenco": _lessons_today_list(d)},
+        attrs_fn=lambda d: {
+            "riepilogo": _lessons_today_summary(d),
+            "elenco": _lessons_today_list(d),
+        },
     ),
     NuvolaSensorDescription(
         key="lessons_recent",
         name="Lezioni recenti",
         icon="mdi:notebook-multiple",
         value_fn=lambda d: len(d.get("lessons", [])),
-        attrs_fn=lambda d: {"elenco": d.get("lessons", [])},
+        attrs_fn=lambda d: {
+            "riepilogo": d.get("lessons_summary", []),
+            "elenco": d.get("lessons", []),
+        },
     ),
     NuvolaSensorDescription(
         key="events",

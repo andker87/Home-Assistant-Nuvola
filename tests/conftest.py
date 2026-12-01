@@ -225,6 +225,31 @@ def documents_page(student_id, board_id, limit, offset=0, *, documents=None):
     return docs[offset : offset + limit], len(docs)
 
 
+def subjects_for(student_id: int, period_id: int) -> list[dict[str, Any]]:
+    """Vista per materia: Marco ha voti numerici, Giulia (primaria) giudizi."""
+
+    def subject(ident, name, votes, media=None):
+        return {
+            "id": ident,
+            "materia": name,
+            "conteggioVoti": len(votes),
+            "media": media,
+            "tipo": None,
+            "voti": [{"data": f"{day}T00:00:00+01:00", "valutazione": v} for day, v in votes],
+        }
+
+    if student_id == 101:
+        return [
+            subject(1, "MATEMATICA", [("2026-11-20", "8"), ("2026-11-05", "7½")], "8,0"),
+            subject(2, "ITALIANO", [("2026-11-25", "7")], "7"),
+            subject(3, "SERVIZIO MENSA", []),
+        ]
+    return [
+        subject(4, "GEOGRAFIA", [("2026-11-16", "Intermedio"), ("2026-11-02", "Avanzato")]),
+        subject(5, "ARTE E IMMAGINE", []),
+    ]
+
+
 def _vote(materia, valutazione, numero, data, fa_media=True, tipo="ORALE"):
     """Voto nella forma reale di /voti."""
     return {
@@ -273,9 +298,7 @@ def make_api_mock() -> MagicMock:
         ]
     )
     api.get_votes = AsyncMock(side_effect=votes_for)
-    api.get_subject_votes = AsyncMock(
-        return_value=[{"materia": "Matematica", "media": "8,0"}, {"media": "7"}]
-    )
+    api.get_subject_votes = AsyncMock(side_effect=subjects_for)
     api.get_absences = AsyncMock(
         return_value=[
             _absence(1, "2026-11-25", "ASSENZA", justified=True, justifiable=False),
