@@ -129,6 +129,96 @@ def lessons_for(student_id: int, day: str) -> list[dict[str, Any]]:
     return [{"classe": "3A", "classeId": 7, "ore": hours}] if hours else []
 
 
+def _absence(ident, day, kind, *, justified, justifiable):
+    """Assenza nella forma reale di /assenze."""
+    return {
+        "id": ident,
+        "data": f"{day}T00:00:00+01:00",
+        "tipo": kind,
+        "giustificata": justified,
+        "giustificabile": justifiable,
+        "turno": None,
+        "tipoAssenza": None,
+        "ora": None,
+    }
+
+
+def events_for(student_id: int, endpoint: str) -> list[dict[str, Any]]:
+    """Una circolare per classe (uguale per i due figli), con adesione richiesta."""
+    if endpoint != "eventi-classe":
+        return []
+    return [
+        {
+            "id": 55,
+            "tipo": "Circolare",
+            "nome": "Uscita al museo",
+            "descrizione": "Si allega circolare",
+            "dataInizio": "2026-11-21",
+            "oraInizio": "16:25",
+            "dataFine": "2026-11-21",
+            "oraFine": "17:25",
+            "docente": "Bianchi",
+            "annotazioni": None,
+            "visto": False,
+            "allegati": [{"id": "a-1", "nome": "circolare.pdf", "mimeType": "application/pdf"}],
+            "linkVideo": [],
+            "coloreSfondo": "#fff",
+            "coloreTesto": "#000",
+            "coloreBordo": "#ccc",
+            "idNotifica": 9,
+            "adesioneRichiesta": True,
+            "scadenzaAdesione": "2026-12-10",
+            "adesioneEspressa": None,
+        },
+        {
+            "id": 56,
+            "tipo": "Circolare",
+            "nome": "Gita già confermata",
+            "visto": True,
+            "allegati": [],
+            "adesioneRichiesta": True,
+            "scadenzaAdesione": "2026-12-12",
+            "adesioneEspressa": True,
+        },
+    ]
+
+
+def _doc(ident, title, day, *, read, adhesion=False, deadline=None, archived=None):
+    """Documento nella forma reale di /bacheche-digitali/{id}/documenti."""
+    return {
+        "id": ident,
+        "oggetto": title,
+        "nomeVoceTitolario": "CIRCOLARI",
+        "numeroRegistro": f"{ident:07d}",
+        "dataNumeroRegistro": f"{day}T00:00:00+01:00",
+        "dataPubblicazione": f"{day}T00:00:00+01:00",
+        "dataArchiviazione": f"{archived}T00:00:00+01:00" if archived else None,
+        "adesioneRichiesta": adhesion,
+        "dataScadenzaAdesione": f"{deadline}T00:00:00+01:00" if deadline else None,
+        "metadata": {"isRead": read},
+    }
+
+
+def board_documents() -> list[dict[str, Any]]:
+    """Dal più recente. Non letti attivi: 30 e 27. Adesioni in scadenza: solo la 29."""
+    return [
+        _doc(30, "Sciopero del 4 dicembre", "2026-11-30", read=False),
+        _doc(29, "Uscita didattica", "2026-11-21", read=True, adhesion=True, deadline="2026-12-10"),
+        _doc(
+            28,
+            "Vecchia circolare archiviata",
+            "2026-11-12",
+            read=False,
+            adhesion=True,
+            deadline="2026-11-26",
+            archived="2026-11-25",
+        ),
+        _doc(
+            27, "Adesione scaduta", "2026-11-05", read=False, adhesion=True, deadline="2026-11-20"
+        ),
+    ]
+
+
 def _vote(materia, valutazione, numero, data, fa_media=True, tipo="ORALE"):
     """Voto nella forma reale di /voti."""
     return {
@@ -182,17 +272,19 @@ def make_api_mock() -> MagicMock:
     )
     api.get_absences = AsyncMock(
         return_value=[
-            {"tipo": "Assenza", "giustificata": True},
-            {"tipo": "Assenza", "giustificata": False},
-            {"tipo": "Ritardo", "giustificata": True},
-            {"tipo": "Uscita", "giustificata": True},
+            _absence(1, "2026-11-25", "ASSENZA", justified=True, justifiable=False),
+            _absence(2, "2026-11-27", "ASSENZA", justified=False, justifiable=True),
+            _absence(3, "2026-11-10", "RITARDO", justified=True, justifiable=False),
+            _absence(4, "2026-09-22", "USCITA", justified=True, justifiable=False),
         ]
     )
     api.get_notes = AsyncMock(return_value=[])
     api.get_notification_count = AsyncMock(return_value=3)
     api.get_homework = AsyncMock(side_effect=homework_for)
     api.get_lessons = AsyncMock(side_effect=lessons_for)
-    api.get_events = AsyncMock(return_value=[])
+    api.get_events = AsyncMock(side_effect=events_for)
+    api.get_boards = AsyncMock(return_value=[{"id": 7, "nome": "Bacheca tutori"}])
+    api.get_board_documents = AsyncMock(return_value=(board_documents(), 117))
     api.get_payments = AsyncMock(
         return_value=[
             {"nomeAlunno": "Marco", "cognomeAlunno": "Rossi", "importo": 10},

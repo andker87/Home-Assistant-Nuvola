@@ -14,7 +14,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 from homeassistant.util import dt as dt_util
 
-from .api import NuvolaApi, NuvolaApiError, NuvolaInvalidCredentials
+from .api import NuvolaApi, NuvolaApiError, NuvolaAuthError, NuvolaInvalidCredentials
 from .const import COMPITI_DAYS, LESSON_DAYS, UPDATE_INTERVAL_MINUTES
 
 _LOGGER = logging.getLogger(__name__)
@@ -171,6 +171,60 @@ def _vote_number(vote: dict[str, Any]) -> float | None:
     return None
 
 
+_EVENT_DROP = {"coloreSfondo", "coloreTesto", "coloreBordo", "idNotifica"}
+
+
+def event_entry(item: dict[str, Any], origin: str) -> dict[str, Any]:
+    """Evento senza i campi grafici; `origine` dice da quale elenco arriva."""
+    entry = {key: value for key, value in item.items() if key not in _EVENT_DROP}
+    attachments = item.get("allegati")
+    entry["allegati"] = (
+        [str(a.get("nome") or "") for a in attachments if isinstance(a, dict)]
+        if isinstance(attachments, list)
+        else []
+    )
+    entry["origine"] = origin
+    return entry
+
+
+def absence_entry(item: dict[str, Any]) -> dict[str, Any]:
+    """Assenza, ritardo o uscita; da giustificare se non lo è ancora e si può."""
+    day = _date(item.get("data"))
+    justified = bool(item.get("giustificata"))
+    justifiable = item.get("giustificabile") is not False
+    return {
+        "tipo": str(item.get("tipo") or "").strip().capitalize(),
+        "data": day.isoformat() if day else None,
+        "giustificata": justified,
+        "giustificabile": justifiable,
+        "da_giustificare": (not justified) and justifiable,
+    }
+
+
+def _iso(value: Any) -> str | None:
+    day = _date(value)
+    return day.isoformat() if day else None
+
+
+def document_entry(item: dict[str, Any], board_name: Any, board_id: int) -> dict[str, Any]:
+    """Documento di bacheca; `letto` è None se Nuvola non lo dice."""
+    meta = item.get("metadata")
+    return {
+        "id": item.get("id"),
+        "bacheca_id": board_id,
+        "bacheca": board_name,
+        "titolo": _text(item.get("oggetto")),
+        "categoria": item.get("nomeVoceTitolario"),
+        "numero": item.get("numeroRegistro"),
+        "data_numero": _iso(item.get("dataNumeroRegistro")),
+        "pubblicato_il": _iso(item.get("dataPubblicazione")),
+        "archiviato_il": _iso(item.get("dataArchiviazione")),
+        "letto": meta.get("isRead") if isinstance(meta, dict) else None,
+        "adesione_richiesta": bool(item.get("adesioneRichiesta")),
+        "scadenza_adesione": _iso(item.get("dataScadenzaAdesione")),
+    }
+
+
 def student_name(student: dict[str, Any]) -> str:
     return str(
         student.get("nomeCompleto")
@@ -260,14 +314,15 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 lessons.extend(lesson_entries(blocks, day))
 
             events: list[dict[str, Any]] = []
-            for endpoint in (
-                "eventi-classe",
-                "eventi-classe-materia",
-                "eventi-alunno",
+            for endpoint, origin in (
+                ("eventi-classe", "classe"),
+                ("eventi-classe-materia", "materia"),
+                ("eventi-alunno", "alunno"),
             ):
                 # Non tutte le scuole espongono tutti i tipi di evento.
                 with contextlib.suppress(NuvolaApiError):
-                    events.extend(await self.api.get_events(self.student_id, endpoint))
+                    found = await self.api.get_events(self.student_id, endpoint)
+                    events.extend(event_entry(item, origin) for item in found)
 
             payments: list[dict[str, Any]] = []
             try:
@@ -316,7 +371,14 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             exit_count = sum(
                 1 for item in absences if str(item.get("tipo", "")).lower() == "uscita"
             )
-            unjustified_count = sum(1 for item in absences if item.get("giustificata") is False)
+            absence_list = sorted(
+                (absence_entry(item) for item in absences),
+                key=lambda item: item["data"] or "",
+                reverse=True,
+            )
+            to_justify = [item for item in absence_list if item["da_giustificare"]]
+            unjustified_count = len(to_justify)
+            recent_votes = [vote_entry(vote) for vote in visible_votes[:10]]
 
             return {
                 "student": student,
@@ -325,6 +387,9 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "votes": visible_votes,
                 "subjects": subjects,
                 "absences": absences,
+                "absence_list": absence_list,
+                "to_justify": to_justify,
+                "recent_votes": recent_votes,
                 "notes": notes,
                 "notifications": notifications,
                 "homework": homework,
@@ -354,3 +419,62 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception as err:
             _LOGGER.exception("Errore inatteso aggiornando Nuvola")
             raise UpdateFailed(f"Errore inatteso: {err}") from err
+
+
+class NuvolaFamilyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Dati dell'account uguali per tutti i figli: le bacheche della scuola."""
+
+    def __init__(self, hass, api: NuvolaApi, student_ids: list[int], documents: int) -> None:
+        self.api = api
+        self.student_ids = student_ids
+        self.documents = documents
+
+        super().__init__(
+            hass,
+            _LOGGER,
+            name="Nuvola famiglia",
+            update_interval=timedelta(minutes=UPDATE_INTERVAL_MINUTES),
+        )
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        try:
+            # Le bacheche si scoprono: l'identificativo cambia da scuola a scuola.
+            boards: dict[int, dict[str, Any]] = {}
+            for student_id in self.student_ids:
+                try:
+                    found = await self.api.get_boards(student_id)
+                except NuvolaApiError as err:
+                    _LOGGER.debug("Bacheche non disponibili: %s", err)
+                    continue
+                for board in found:
+                    if board.get("id") is not None:
+                        boards.setdefault(
+                            int(board["id"]), {"nome": board.get("nome"), "student": student_id}
+                        )
+
+            documents: list[dict[str, Any]] = []
+            total = 0
+            for board_id, board in boards.items():
+                try:
+                    items, count = await self.api.get_board_documents(
+                        board["student"], board_id, self.documents
+                    )
+                except NuvolaApiError as err:
+                    _LOGGER.debug("Documenti della bacheca non disponibili: %s", err)
+                    continue
+                total += count if count is not None else len(items)
+                documents.extend(document_entry(item, board["nome"], board_id) for item in items)
+
+            documents.sort(
+                key=lambda doc: (doc["pubblicato_il"] or "", doc["id"] or 0), reverse=True
+            )
+            return {
+                "boards": [board["nome"] for board in boards.values() if board["nome"]],
+                "documents": documents[: self.documents],
+                "total": total,
+                "last_update": dt_util.utcnow(),
+            }
+        except NuvolaInvalidCredentials as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except (NuvolaAuthError, NuvolaApiError) as err:
+            raise UpdateFailed(str(err)) from err

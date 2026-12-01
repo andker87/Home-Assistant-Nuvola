@@ -19,6 +19,11 @@ _LOGGER = logging.getLogger(__name__)
 
 # L'app ufficiale usa okhttp: lo stesso User-Agent evita trattamenti diversi.
 APP_HEADERS = {"User-Agent": "okhttp/4.9.2", "Accept": "application/json"}
+# Campi richiesti per i documenti delle bacheche (Nuvola risponde solo a quelli elencati).
+BOARD_DOCUMENT_FIELDS = (
+    "id,adesioneRichiesta,dataScadenzaAdesione,metadata{isRead},oggetto,nomeVoceTitolario,"
+    "dataPubblicazione,dataArchiviazione,numeroRegistro,dataNumeroRegistro"
+)
 # Il JWT dura 30 minuti; lo si rinnova con un minuto di anticipo.
 DEFAULT_TOKEN_LIFETIME = 29 * 60
 TOKEN_MARGIN = 60
@@ -634,6 +639,50 @@ class NuvolaApi:
                 return [value]
 
         return []
+
+    @classmethod
+    def page(cls, payload: Any) -> tuple[list[dict[str, Any]], int | None]:
+        """Legge le risposte {count, data} (bacheche): (elementi, totale)."""
+        if isinstance(payload, dict) and isinstance(payload.get("data"), list):
+            count = payload.get("count")
+            items = [item for item in payload["data"] if isinstance(item, dict)]
+            return items, count if isinstance(count, int) else None
+        return cls.values(payload), None
+
+    async def get_boards(self, student_id: int) -> list[dict[str, Any]]:
+        items, _ = self.page(
+            await self._request(
+                "GET",
+                "/bacheche-digitali",
+                params={
+                    "contextAlunno": student_id,
+                    # Senza "fields" Nuvola risponde con un elenco vuoto.
+                    "fields": "id,nome",
+                    "metadata": "count",
+                    "limit": 25,
+                    "enumSerializationMethod": "object",
+                },
+            )
+        )
+        return items
+
+    async def get_board_documents(
+        self, student_id: int, board_id: int, limit: int
+    ) -> tuple[list[dict[str, Any]], int | None]:
+        return self.page(
+            await self._request(
+                "GET",
+                f"/bacheche-digitali/{board_id}/documenti",
+                params={
+                    "contextAlunno": student_id,
+                    "fields": BOARD_DOCUMENT_FIELDS,
+                    "metadata": "count",
+                    "limit": limit,
+                    "orderBy[id]": "desc",
+                    "enumSerializationMethod": "object",
+                },
+            )
+        )
 
     async def get_students(self) -> list[dict[str, Any]]:
         return self.values(await self._request("GET", "/alunni"))

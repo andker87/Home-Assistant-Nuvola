@@ -236,3 +236,109 @@ async def test_refresh_service(hass: HomeAssistant, mock_api):
     await hass.async_block_till_done()
 
     assert mock_api.get_students.await_count > calls
+
+
+def _family_state(hass: HomeAssistant, entry: MockConfigEntry, key: str):
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{entry.entry_id}_family_{key}"
+    )
+    return hass.states.get(entity_id) if entity_id else None
+
+
+async def test_family_device_and_board_sensors(hass: HomeAssistant, mock_api):
+    entry = await _setup(hass)
+
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"family_{entry.entry_id}")})
+    assert device.name == "Nuvola - Famiglia"
+
+    unread = _family_state(hass, entry, "board_unread")
+    assert unread.state == "2"  # 30 e 27; la 28 è archiviata
+    assert [d["id"] for d in unread.attributes["elenco"]] == [30, 27]
+
+    adhesions = _family_state(hass, entry, "board_adhesions")
+    assert adhesions.state == "1"  # solo la 29: la 28 è archiviata e le altre scadute
+    assert adhesions.attributes["elenco"][0]["scadenza_adesione"] == "2026-12-10"
+
+    documents = _family_state(hass, entry, "board_documents")
+    assert documents.state == "117"
+    assert documents.attributes["bacheche"] == ["Bacheca tutori"]
+    assert len(documents.attributes["elenco"]) == 4
+
+
+async def test_no_family_sensors_without_boards(hass: HomeAssistant, mock_api):
+    mock_api.get_boards.return_value = []
+    entry = await _setup(hass)
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert _family_state(hass, entry, "board_unread") is None
+    assert (
+        dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"family_{entry.entry_id}")})
+        is None
+    )
+
+
+async def test_board_failure_does_not_break_students(hass: HomeAssistant, mock_api):
+    from custom_components.nuvola.api import NuvolaApiError
+
+    mock_api.get_boards.side_effect = NuvolaApiError("non disponibile")
+    entry = await _setup(hass)
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(_entity_id(hass, "sensor", "101_homework_today")) is not None
+
+
+async def test_board_sensors_appear_when_board_shows_up_later(hass: HomeAssistant, mock_api):
+    mock_api.get_boards.return_value = []
+    entry = await _setup(hass)
+    assert _family_state(hass, entry, "board_unread") is None
+
+    mock_api.get_boards.return_value = [{"id": 7, "nome": "Bacheca tutori"}]
+    await entry.runtime_data.family.async_refresh()
+    await hass.async_block_till_done()
+
+    assert _family_state(hass, entry, "board_unread").state == "2"
+
+
+async def test_board_documents_option_is_used(hass: HomeAssistant, mock_api):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=ENTRY_DATA,
+        options={"board_documents": 60},
+        unique_id="genitore@example.com",
+        version=2,
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    mock_api.get_board_documents.assert_awaited_with(101, 7, 60)
+
+
+async def test_absence_and_vote_lists_on_entities(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+
+    absences = hass.states.get(_entity_id(hass, "sensor", "101_absence_count"))
+    assert absences.state == "2"
+    assert [a["data"] for a in absences.attributes["elenco"]][:2] == ["2026-11-27", "2026-11-25"]
+    to_justify = hass.states.get(_entity_id(hass, "sensor", "101_unjustified_count"))
+    assert to_justify.state == "1"
+    assert to_justify.attributes["elenco"][0]["da_giustificare"] is True
+
+    last_vote = hass.states.get(_entity_id(hass, "sensor", "102_last_vote"))
+    assert [v["materia"] for v in last_vote.attributes["ultimi_voti"]] == [
+        "GEOGRAFIA",
+        "MATEMATICA",
+        "ITALIANO",
+    ]
+
+
+async def test_event_sensors(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+
+    unread = hass.states.get(_entity_id(hass, "sensor", "101_events_unread"))
+    assert unread.state == "1"
+    assert unread.attributes["elenco"][0]["nome"] == "Uscita al museo"
+
+    adhesions = hass.states.get(_entity_id(hass, "sensor", "101_event_adhesions"))
+    assert adhesions.state == "1"  # l'altra circolare ha già l'adesione espressa
+    assert adhesions.attributes["elenco"][0]["origine"] == "classe"

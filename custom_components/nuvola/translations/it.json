@@ -41,9 +41,10 @@
     "step": {
       "init": {
         "title": "Studenti Nuvola",
-        "description": "Modifica gli studenti collegati a questa integrazione. Sono supportati al massimo 5 studenti.",
+        "description": "Modifica gli studenti collegati (al massimo 5) e quanti documenti recenti delle bacheche della scuola controllare, da 10 a 200.",
         "data": {
-          "student_ids": "Studenti"
+          "student_ids": "Studenti",
+          "board_documents": "Documenti di bacheca da controllare"
         }
       }
     }
