@@ -64,13 +64,18 @@ che leggono Nuvola, ognuno con un pezzo prezioso. Questo progetto esiste grazie 
   figli e login web vengono da qui.
 - 🙏 **[nuvolaMadisoftAPI](https://github.com/Gianlu1107/nuvolaMadisoftAPI)** di
   **Gianluca Morello**: la documentazione delle API di Nuvola e dell'accesso "da app" con il
-  rinnovo automatico del token.
-- 🙏 **[ha-nuvola](https://github.com/damjj/ha-nuvola)** di **damjj**: l'idea dell'accesso per
-  gli account SPID/CIE e delle bacheche digitali della scuola.
+  rinnovo automatico del token, a cui mi sono ispirato per il login.
+- 🙏 **[ha-nuvola](https://github.com/damjj/ha-nuvola)** di **damjj**: l'ispirazione per
+  l'accesso degli account SPID/CIE e per le bacheche digitali della scuola, funzioni che
+  scriverò per conto mio.
 
-Nessuno però li metteva insieme. Questo progetto parte da lì: **raccogliere il meglio** di quello
-che esisteva, renderlo **affidabile** con test e controlli automatici, e farlo crescere.
-Tutti e tre i progetti sono distribuiti con licenza MIT.
+Ognuno ha mostrato una strada diversa. Questo progetto prova a metterle insieme, con un occhio
+particolare ai test e agli aggiornamenti regolari, e a farle crescere.
+
+Il codice di partenza di Manu-Nat è distribuito con licenza MIT e ne conservo il copyright nel file
+[LICENSE](LICENSE). Per il progetto di Gianluca Morello (anch'esso MIT) ho usato solo la
+documentazione. Quello di damjj non dichiara una licenza e non ne ho usato codice. Dettagli in
+[NOTICE.md](NOTICE.md).
 
 ---
 
