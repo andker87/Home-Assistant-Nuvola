@@ -8,7 +8,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .coordinator import NuvolaCoordinator, student_name
+from .coordinator import NuvolaCoordinator, NuvolaFamilyCoordinator, student_name
 
 _SCHOOL_KEY_HINTS = ("scuola", "plesso", "istituto")
 _NAME_KEYS = ("nome", "descrizione", "denominazione", "nomeCompleto", "label")
@@ -77,3 +77,23 @@ class NuvolaEntity(CoordinatorEntity[NuvolaCoordinator]):
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.student_id}_{key}"
         self._attr_device_info = device_info(coordinator)
+
+
+def family_device_info(entry_id: str) -> DeviceInfo:
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"family_{entry_id}")},
+        name="Nuvola - Famiglia",
+        manufacturer="Madisoft",
+        model="Bacheche e comunicazioni dell'account",
+    )
+
+
+class NuvolaFamilyEntity(CoordinatorEntity[NuvolaFamilyCoordinator]):
+    """Entità dell'account, non di un singolo figlio."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: NuvolaFamilyCoordinator, entry_id: str, key: str) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry_id}_family_{key}"
+        self._attr_device_info = family_device_info(entry_id)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.nuvola.api import (
@@ -118,3 +118,52 @@ async def test_same_account_twice_is_aborted(hass: HomeAssistant, mock_api):
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+async def test_options_save_board_documents(hass: HomeAssistant, mock_api):
+    entry = MockConfigEntry(
+        domain=DOMAIN, data=ENTRY_DATA, unique_id="genitore@example.com", version=2
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_STUDENT_IDS: ["101"], "board_documents": 80}
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["board_documents"] == 80
+    assert entry.data[CONF_STUDENT_IDS] == [101]
+
+
+@pytest.mark.parametrize("documents", [10, 200])
+async def test_options_board_documents_limits_accepted(hass: HomeAssistant, mock_api, documents):
+    entry = MockConfigEntry(
+        domain=DOMAIN, data=ENTRY_DATA, unique_id="genitore@example.com", version=2
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_STUDENT_IDS: ["101"], "board_documents": documents}
+    )
+
+    assert entry.options["board_documents"] == documents
+
+
+@pytest.mark.parametrize("documents", [5, 201, 5000])
+async def test_options_board_documents_out_of_range_rejected(
+    hass: HomeAssistant, mock_api, documents
+):
+    entry = MockConfigEntry(
+        domain=DOMAIN, data=ENTRY_DATA, unique_id="genitore@example.com", version=2
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_STUDENT_IDS: ["101"], "board_documents": documents}
+        )

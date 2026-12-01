@@ -105,10 +105,11 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
 - 🗓 **Calendario "Scadenze e compiti"**: ogni compito diventa un evento
 - 📖 **Argomenti delle lezioni**: cosa è stato fatto in classe oggi e nei giorni scorsi, ora per ora
 - 📝 **Voti**: ultimo voto (anche i giudizi della primaria) e media, dove i voti sono numerici
-- 🚸 **Assenze, ritardi e uscite anticipate**, con le assenze da giustificare
+- 🚸 **Assenze, ritardi e uscite anticipate**, con l'elenco e quelle ancora da giustificare
 - 🗒 **Note** dei docenti e **notifiche non lette**
-- 📣 **Eventi e avvisi** della classe
-- 💶 **Pagamenti da fare**, con importi e scadenze
+- 📣 **Eventi e circolari** della classe, con quelli non letti e le **adesioni da dare**
+- 📌 **Bacheche della scuola**: documenti non letti e adesioni in scadenza, in un dispositivo **Famiglia** condiviso dai figli
+- 💶 **Pagamenti**: da fare, scaduti, esenti e pagati, con importi e scadenze
 - 👨‍👩‍👧‍👦 **Fino a 5 figli** con un solo account, ognuno con il suo dispositivo
 - 🔐 **Doppio metodo di accesso**: login "da app" con rinnovo automatico, e login web come riserva
 - 🔄 Aggiornamento ogni **10 minuti**, oppure subito con il servizio `nuvola.refresh`
@@ -124,13 +125,31 @@ simulate) e dai controlli ufficiali di Home Assistant e HACS.
 | 📖 **Lezioni di oggi** | Argomenti svolti oggi; nell'attributo `elenco` ognuno ha ora, materia, docente, argomento, descrizione, note, allegati e video |
 | 📖 **Lezioni recenti** | Gli argomenti di oggi e dei 4 giorni precedenti, dal più recente |
 | 🗓 **Scadenze e compiti** | Calendario con un evento di tutto il giorno per ogni compito, nel giorno di consegna |
-| 📝 **Ultimo voto**, **Numero voti** | Ultimo voto con materia e tipo, e voti registrati |
+| 📝 **Ultimo voto**, **Numero voti** | Ultimo voto con materia e tipo, e voti registrati; l'attributo `ultimi_voti` ha gli ultimi 10 nell'ordine dell'app |
 | 📝 **Media** | Media dei voti che fanno media; compare al primo voto numerico e non c'è alla primaria, dove i voti sono giudizi |
-| 🚸 **Assenze**, **Assenze non giustificate**, **Ritardi**, **Uscite anticipate** | Conteggi registrati su Nuvola |
+| 🚸 **Assenze**, **Ritardi**, **Uscite anticipate** | Conteggi; **Assenze** ha l'elenco con tipo, data e se è giustificata |
+| 🚸 **Assenze non giustificate** | Quelle da giustificare, con l'elenco |
 | 🗒 **Note**, **Notifiche non lette** | Note dei docenti e comunicazioni da leggere |
-| 📣 **Eventi** | Eventi della classe e dello studente |
-| 💶 **Pagamenti da pagare** | Quanti sono, totale da pagare e prossima scadenza |
+| 📣 **Eventi** | Eventi e circolari; ogni voce dice se viene dalla classe, dalla materia o dall'alunno (`origine`) |
+| 📣 **Eventi non letti** | Quelli che non hai ancora aperto su Nuvola |
+| 📣 **Adesioni da dare** | Eventi che chiedono un'adesione non ancora espressa e non scaduta |
+| 💶 **Pagamenti da pagare** | Quanti sono, totale, prossima scadenza e giorni mancanti, pagamenti **scaduti** e conteggio per stato (da pagare, pagato, esente, rimborso…). Gli esenti e i rimborsi non contano come dovuti |
 | 🩺 **Ultimo aggiornamento** | Quando sono stati letti i dati l'ultima volta (diagnostica) |
+
+### Il dispositivo "Nuvola - Famiglia"
+
+Le bacheche della scuola sono dell'account e non di un figlio: i figli nella stessa scuola vedono
+gli stessi documenti e lo stesso stato di lettura. Per questo stanno in un dispositivo a parte, che
+esiste solo se la scuola usa le bacheche.
+
+| Entità | Cosa mostra |
+|---|---|
+| 📌 **Bacheca: documenti non letti** | Documenti non ancora aperti (non archiviati), con l'elenco |
+| 📌 **Bacheca: adesioni in scadenza** | Documenti che chiedono un'adesione con scadenza non passata. Nuvola non dice se hai già risposto: è un promemoria |
+| 📌 **Bacheca: documenti** | Totale dei documenti; l'elenco ha titolo, categoria, numero, date, se è letto e l'eventuale adesione |
+
+Quanti documenti recenti controllare si sceglie in **Configura** (da 10 a 200, predefinito 25): il
+conteggio dei non letti vale su quelli, così le vecchie circolari mai aperte non pesano.
 
 ---
 
@@ -272,6 +291,37 @@ riavviare Home Assistant.
 </details>
 
 <details>
+<summary><b>Come ricevo un avviso per uno sciopero o una circolare nuova?</b></summary>
+
+<br>
+
+Una notifica quando compare un documento non letto con la parola "sciopero" nel titolo:
+
+```yaml
+alias: Avviso sciopero
+triggers:
+  - trigger: state
+    entity_id: sensor.nuvola_famiglia_bacheca_documenti_non_letti
+conditions:
+  - condition: template
+    value_template: >
+      {% set docs = state_attr(trigger.entity_id, 'elenco') or [] %}
+      {{ 'sciopero' in (docs | map(attribute='titolo') | join(' ') | lower) }}
+actions:
+  - action: notify.notify
+    data:
+      title: 📌 Sciopero in bacheca
+      message: >
+        {% for d in state_attr(trigger.entity_id, 'elenco') if 'sciopero' in d.titolo | lower -%}
+        {{ d.titolo }}{{ '\n' if not loop.last }}
+        {%- endfor %}
+```
+
+Controlla l'ID dell'entità in **Strumenti per sviluppatori → Stati**.
+
+</details>
+
+<details>
 <summary><b>Voglio provare le novità prima degli altri.</b></summary>
 
 <br>
@@ -313,14 +363,31 @@ minorenni**: oscurali prima di condividere screenshot o log.
 
 ### In programma
 
-- 🪪 **Account SPID/CIE**, tramite il cookie di sessione del browser
-- 📌 **Bacheche digitali** della scuola: circolari e comunicazioni
+- 🃏 **Card Lovelace** per tablet, telefoni e TV: compiti, lezioni, bacheca e pagamenti
+- 🗓 **Colloqui**: vedere quelli prenotati e lo storico
+- 📝 **Note disciplinari**: elenco e testo, quando ci sono dati con cui provarle
 - 🩺 **Diagnostica** scaricabile, con i dati personali oscurati
 
 ### Più avanti
 
+- 🪪 **Account SPID/CIE**, tramite il cookie di sessione del browser
+- 🔔 Documenti di scrutinio (pagelle), questionari e materiali dei docenti: un avviso quando ce n'è uno nuovo
+- 🕒 Data di giustifica e annotazioni delle assenze (richiedono una richiesta di dettaglio per voce)
 - 🌍 Traduzione in inglese
-- 🃏 Una card dedicata ai compiti, pensata per tablet, telefoni e TV
+
+### Valutate ed escluse
+
+- 💳 **Pagare dal carrello** da Home Assistant: è un'operazione finanziaria, non adatta a
+  un'integrazione non ufficiale
+- ✍️ **Giustificare le assenze**: è un atto formale e un tasto su una dashboard condivisa, magari
+  vista dai bambini, è un rischio
+- 📎 **Scaricare o aprire gli allegati** dei documenti: richiede l'accesso ai file con il tuo
+  account e contengono dati personali
+- ✅ **Segnare come letto o archiviare** dai sensori: cambierebbe lo stato nell'app
+- 🕐 **Ore di assenza** (scuole medie e superiori): non sono nei dati che leggiamo
+- 📅 **Calendario di Nuvola**: da valutare se aggiunge qualcosa oltre a compiti ed eventi
+- 👨‍👩‍👧 **Un dispositivo "Famiglia" per i pagamenti**: restano per alunno; il dispositivo Famiglia c'è solo
+  per ciò che è dell'account
 
 ---
 

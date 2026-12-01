@@ -7,7 +7,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.nuvola.api import NuvolaApiError
-from custom_components.nuvola.coordinator import NuvolaCoordinator, _date, _num
+from custom_components.nuvola.coordinator import (
+    NuvolaCoordinator,
+    NuvolaFamilyCoordinator,
+    _date,
+    _num,
+)
 
 from .conftest import TODAY, make_api_mock
 
@@ -213,3 +218,111 @@ async def test_api_error_becomes_update_failed(hass: HomeAssistant):
 
     with pytest.raises(UpdateFailed, match="HTTP 500"):
         await NuvolaCoordinator(hass, api, 101)._async_update_data()
+
+
+async def test_absence_list_newest_first_with_to_justify(hass: HomeAssistant):
+    data = await NuvolaCoordinator(hass, make_api_mock(), 101)._async_update_data()
+
+    assert [(a["tipo"], a["data"]) for a in data["absence_list"]] == [
+        ("Assenza", "2026-11-27"),
+        ("Assenza", "2026-11-25"),
+        ("Ritardo", "2026-11-10"),
+        ("Uscita", "2026-09-22"),
+    ]
+    assert [a["data"] for a in data["to_justify"]] == ["2026-11-27"]
+    assert data["stats"]["unjustified_count"] == 1
+
+
+async def test_absence_not_justifiable_is_not_to_justify(hass: HomeAssistant):
+    api = make_api_mock()
+    api.get_absences.return_value = [
+        {"data": "2026-11-27", "tipo": "ASSENZA", "giustificata": False, "giustificabile": False}
+    ]
+    data = await NuvolaCoordinator(hass, api, 101)._async_update_data()
+
+    assert data["to_justify"] == []
+    assert data["absence_list"][0]["da_giustificare"] is False
+
+
+async def test_recent_votes_follow_api_order(hass: HomeAssistant):
+    data = await NuvolaCoordinator(hass, make_api_mock(), 102)._async_update_data()
+
+    assert [v["materia"] for v in data["recent_votes"]] == ["GEOGRAFIA", "MATEMATICA", "ITALIANO"]
+
+
+async def test_events_have_origin_and_no_graphics(hass: HomeAssistant):
+    data = await NuvolaCoordinator(hass, make_api_mock(), 101)._async_update_data()
+
+    first = data["events"][0]
+    assert first["origine"] == "classe"
+    assert first["allegati"] == ["circolare.pdf"]
+    assert not {"coloreSfondo", "coloreTesto", "coloreBordo", "idNotifica"} & set(first)
+    assert first["visto"] is False
+
+
+async def test_family_documents_deduplicated_across_students(hass: HomeAssistant):
+    api = make_api_mock()
+    data = await NuvolaFamilyCoordinator(hass, api, [101, 102], 25)._async_update_data()
+
+    assert data["boards"] == ["Bacheca tutori"]
+    assert data["total"] == 117
+    assert [d["id"] for d in data["documents"]] == [30, 29, 28, 27]
+    assert api.get_boards.await_count == 2  # una per figlio, perché serve il contesto
+    api.get_board_documents.assert_awaited_once_with(101, 7, 25)  # ma i documenti una volta sola
+
+
+async def test_family_document_fields(hass: HomeAssistant):
+    data = await NuvolaFamilyCoordinator(hass, make_api_mock(), [101], 25)._async_update_data()
+
+    assert data["documents"][1] == {
+        "id": 29,
+        "bacheca_id": 7,
+        "bacheca": "Bacheca tutori",
+        "titolo": "Uscita didattica",
+        "categoria": "CIRCOLARI",
+        "numero": "0000029",
+        "data_numero": "2026-11-21",
+        "pubblicato_il": "2026-11-21",
+        "archiviato_il": None,
+        "letto": True,
+        "adesione_richiesta": True,
+        "scadenza_adesione": "2026-12-10",
+    }
+
+
+async def test_family_limit_is_applied(hass: HomeAssistant):
+    data = await NuvolaFamilyCoordinator(hass, make_api_mock(), [101], 2)._async_update_data()
+
+    assert [d["id"] for d in data["documents"]] == [30, 29]
+
+
+async def test_family_without_boards(hass: HomeAssistant):
+    api = make_api_mock()
+    api.get_boards.return_value = []
+
+    data = await NuvolaFamilyCoordinator(hass, api, [101, 102], 25)._async_update_data()
+
+    assert data["boards"] == []
+    assert data["documents"] == []
+    api.get_board_documents.assert_not_awaited()
+
+
+async def test_family_errors_are_not_fatal(hass: HomeAssistant):
+    api = make_api_mock()
+    api.get_boards.side_effect = NuvolaApiError("non disponibile")
+
+    data = await NuvolaFamilyCoordinator(hass, api, [101], 25)._async_update_data()
+
+    assert data["boards"] == []
+
+
+async def test_family_invalid_credentials_start_reauth(hass: HomeAssistant):
+    from homeassistant.exceptions import ConfigEntryAuthFailed
+
+    from custom_components.nuvola.api import NuvolaInvalidCredentials
+
+    api = make_api_mock()
+    api.get_boards.side_effect = NuvolaInvalidCredentials("scaduta")
+
+    with pytest.raises(ConfigEntryAuthFailed):
+        await NuvolaFamilyCoordinator(hass, api, [101], 25)._async_update_data()

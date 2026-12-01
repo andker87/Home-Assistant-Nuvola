@@ -164,3 +164,42 @@ async def test_notification_count(api, mocked, payload, expected):
     mocked.get(COUNT_URL, payload=payload)
 
     assert await api.get_notification_count(101) == expected
+
+
+def test_page_reads_count_and_data():
+    items, count = NuvolaApi.page({"count": 117, "data": [{"id": 1}, "rumore"]})
+    assert items == [{"id": 1}]
+    assert count == 117
+
+
+@pytest.mark.parametrize("payload", [[{"id": 1}], {"valori": [{"id": 1}]}])
+def test_page_falls_back_to_other_formats(payload):
+    items, count = NuvolaApi.page(payload)
+    assert items == [{"id": 1}]
+    assert count is None
+
+
+BOARDS_URL = re.compile(re.escape(API_BASE + "/bacheche-digitali") + r"(\?.*)?$")
+DOCS_URL = re.compile(re.escape(API_BASE + "/bacheche-digitali/7/documenti") + r"\?.*")
+
+
+async def test_get_boards_asks_for_fields(api, mocked):
+    mocked.get(BOARDS_URL, payload={"count": 1, "data": [{"id": 7, "nome": "Bacheca"}]})
+
+    assert await api.get_boards(101) == [{"id": 7, "nome": "Bacheca"}]
+    request = next(iter(mocked.requests.values()))[0]
+    assert request.kwargs["params"]["fields"] == "id,nome"
+    assert request.kwargs["params"]["contextAlunno"] == 101
+
+
+async def test_get_board_documents_params(api, mocked):
+    mocked.get(DOCS_URL, payload={"count": 117, "data": [{"id": 30}]})
+
+    items, count = await api.get_board_documents(101, 7, 50)
+
+    assert (items, count) == ([{"id": 30}], 117)
+    params = next(iter(mocked.requests.values()))[0].kwargs["params"]
+    assert params["limit"] == 50
+    assert params["orderBy[id]"] == "desc"
+    assert "metadata{isRead}" in params["fields"]
+    assert params["metadata"] == "count"

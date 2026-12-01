@@ -14,11 +14,15 @@ from .api import (
     NuvolaInvalidCredentials,
 )
 from .const import (
+    CONF_BOARD_DOCUMENTS,
     CONF_PASSWORD,
     CONF_STUDENT_IDS,
     CONF_USERNAME,
+    DEFAULT_BOARD_DOCUMENTS,
     DOMAIN,
+    MAX_BOARD_DOCUMENTS,
     MAX_STUDENTS,
+    MIN_BOARD_DOCUMENTS,
 )
 
 
@@ -179,12 +183,12 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
-        return NuvolaOptionsFlow(config_entry)
+        return NuvolaOptionsFlow()
 
 
 class NuvolaOptionsFlow(config_entries.OptionsFlow):
-    def __init__(self, config_entry) -> None:
-        self.config_entry = config_entry
+    def __init__(self) -> None:
+        # config_entry è fornito da Home Assistant: assegnarlo qui dà errore.
         self._students: list[dict[str, Any]] = []
 
     async def async_step_init(self, user_input=None):
@@ -218,15 +222,24 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
             if not 1 <= len(student_ids) <= MAX_STUDENTS:
                 errors["base"] = "too_many_students"
             else:
+                documents = min(
+                    max(
+                        int(user_input.get(CONF_BOARD_DOCUMENTS, DEFAULT_BOARD_DOCUMENTS)),
+                        MIN_BOARD_DOCUMENTS,
+                    ),
+                    MAX_BOARD_DOCUMENTS,
+                )
+                new_options = {**self.config_entry.options, CONF_BOARD_DOCUMENTS: documents}
                 self.hass.config_entries.async_update_entry(
                     self.config_entry,
                     data={
                         **self.config_entry.data,
                         CONF_STUDENT_IDS: student_ids,
                     },
+                    options=new_options,
                 )
                 await self.hass.config_entries.async_reload(self.config_entry.entry_id)
-                return self.async_create_entry(title="")
+                return self.async_create_entry(title="", data=new_options)
 
         options = [
             {
@@ -250,7 +263,20 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
                             multiple=True,
                             mode=selector.SelectSelectorMode.LIST,
                         )
-                    )
+                    ),
+                    vol.Optional(
+                        CONF_BOARD_DOCUMENTS,
+                        default=self.config_entry.options.get(
+                            CONF_BOARD_DOCUMENTS, DEFAULT_BOARD_DOCUMENTS
+                        ),
+                    ): selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=MIN_BOARD_DOCUMENTS,
+                            max=MAX_BOARD_DOCUMENTS,
+                            step=1,
+                            mode=selector.NumberSelectorMode.BOX,
+                        )
+                    ),
                 }
             ),
             errors=errors,

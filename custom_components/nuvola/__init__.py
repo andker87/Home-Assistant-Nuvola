@@ -9,21 +9,24 @@ from homeassistant.helpers import config_validation as cv
 
 from .api import NuvolaApi, NuvolaApiError, NuvolaAuthError, NuvolaInvalidCredentials
 from .const import (
+    CONF_BOARD_DOCUMENTS,
     CONF_PASSWORD,
     CONF_STUDENT_ID,
     CONF_STUDENT_IDS,
     CONF_USERNAME,
+    DEFAULT_BOARD_DOCUMENTS,
     DOMAIN,
     MAX_STUDENTS,
     PLATFORMS,
 )
-from .coordinator import NuvolaCoordinator
+from .coordinator import NuvolaCoordinator, NuvolaFamilyCoordinator
 
 
 @dataclass
 class NuvolaRuntime:
     api: NuvolaApi
     coordinators: dict[int, NuvolaCoordinator]
+    family: NuvolaFamilyCoordinator | None = None
 
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -39,6 +42,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
                     continue
                 for coordinator in runtime.coordinators.values():
                     await coordinator.async_request_refresh()
+                if runtime.family is not None:
+                    await runtime.family.async_request_refresh()
 
         hass.services.async_register(DOMAIN, "refresh", _refresh)
     return True
@@ -98,7 +103,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await api.close()
         raise
 
-    entry.runtime_data = NuvolaRuntime(api=api, coordinators=coordinators)
+    # Bacheche e comunicazioni dell'account: un problema qui non ferma il resto.
+    family = NuvolaFamilyCoordinator(
+        hass,
+        api,
+        student_ids,
+        int(entry.options.get(CONF_BOARD_DOCUMENTS, DEFAULT_BOARD_DOCUMENTS)),
+    )
+    await family.async_refresh()
+
+    entry.runtime_data = NuvolaRuntime(api=api, coordinators=coordinators, family=family)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

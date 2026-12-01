@@ -6,6 +6,7 @@ API_BASE = BASE_URL + "/api-studente/v1"
 CONF_USERNAME = "username"
 CONF_PASSWORD = "password"
 CONF_STUDENT_IDS = "student_ids"
+CONF_BOARD_DOCUMENTS = "board_documents"
 CONF_STUDENT_ID = "student_id"  # legacy key for migration
 CONF_STUDENT_NAME = "student_name"  # legacy key for migration
 
@@ -13,6 +14,9 @@ MAX_STUDENTS = 5
 UPDATE_INTERVAL_MINUTES = 10
 REQUEST_TIMEOUT = 30
 COMPITI_DAYS = 14
+DEFAULT_BOARD_DOCUMENTS = 25
+MIN_BOARD_DOCUMENTS = 10
+MAX_BOARD_DOCUMENTS = 200
 LESSON_DAYS = 5  # oggi e i 4 giorni precedenti
 
 PLATFORMS = ["sensor", "binary_sensor", "calendar"]
