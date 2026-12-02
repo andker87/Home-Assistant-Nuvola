@@ -5,7 +5,7 @@
 **I compiti dei tuoi figli, sulla dashboard di casa.**
 
 [![Versione](https://img.shields.io/github/v/release/andker87/Home-Assistant-Nuvola?include_prereleases&label=versione)](https://github.com/andker87/Home-Assistant-Nuvola/releases)
-[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andker87&repository=Home-Assistant-Nuvola&category=integration)
+[![Marketplace](https://img.shields.io/badge/Marketplace-repository%20personalizzato-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andker87&repository=Home-Assistant-Nuvola&category=integration)
 [![Validazione](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/validate.yml/badge.svg)](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/validate.yml)
 [![Test](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/tests.yml/badge.svg)](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/tests.yml)
 
@@ -51,7 +51,7 @@ Non ho un background da sviluppatore. Come per
 sviluppata **con l'aiuto dell'AI**: io porto il bisogno, le scelte e le prove sul campo, l'AI mi
 aiuta a scrivere il codice. Per questo **chiunque è invitato a leggerlo e rivederlo**, e ogni
 modifica passa da test automatici (quasi 200, su risposte di Nuvola simulate) e dai controlli
-ufficiali di Home Assistant e HACS.
+ufficiali di Home Assistant e del Marketplace (ex HACS).
 
 ---
 
@@ -87,16 +87,30 @@ quella nuova senza rimuovere nulla.
 
 ## 📦 Installazione
 
-### ✅ Con HACS (consigliata)
+### ✅ Dal Marketplace (consigliata)
 
-[![Apri in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andker87&repository=Home-Assistant-Nuvola&category=integration)
+Da Home Assistant **2026.11** HACS è integrato nel **Marketplace** (**Impostazioni → Marketplace**).
+Nuvola non è ancora nel catalogo ufficiale: si aggiunge come **repository personalizzato**.
 
-Il pulsante aggiunge il repository a HACS con un clic. In alternativa:
+[![Apri nel Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andker87&repository=Home-Assistant-Nuvola&category=integration)
 
-1. Apri **HACS** → menu ⋮ → **Repository personalizzati**
-2. Aggiungi `https://github.com/andker87/Home-Assistant-Nuvola` come **Integrazione**
-3. Cerca **Nuvola** e clicca **Scarica**
-4. Riavvia Home Assistant
+Il pulsante apre il repository nel Marketplace con un clic. In alternativa:
+
+1. Apri **Impostazioni → Marketplace** e aggiungi il repository
+   `https://github.com/andker87/Home-Assistant-Nuvola` (serve l'accesso con GitHub)
+2. Apri **Nuvola** e clicca **Scarica**
+3. Riavvia Home Assistant
+
+<details>
+<summary>Hai una versione di Home Assistant precedente alla 2026.11?</summary>
+
+<br>
+
+Usa HACS come prima: **HACS** → menu ⋮ → **Repository personalizzati**, aggiungi l'indirizzo sopra
+come **Integrazione**, cerca **Nuvola**, **Scarica** e riavvia. Quando aggiorni Home Assistant alla
+2026.11, il Marketplace riprende da solo i repository che avevi in HACS.
+
+</details>
 
 Serve Home Assistant **2024.11** o più recente.
 
@@ -108,7 +122,7 @@ Serve Home Assistant **2024.11** o più recente.
 
 ### 🔁 Arrivi da un'altra integrazione Nuvola?
 
-Usa lo stesso dominio (`nuvola`): rimuovi l'altra da HACS, installa questa e riavvia. Le due non
+Usa lo stesso dominio (`nuvola`): rimuovi l'altra dal Marketplace (o da HACS), installa questa e riavvia. Le due non
 possono convivere.
 
 ---
@@ -207,8 +221,8 @@ se per domani c'è qualcosa da consegnare, e un avviso quando in bacheca compare
 
 <br>
 
-In HACS, sull'integrazione, attiva **Mostra versioni beta**: riceverai anche le versioni di prova
-(per esempio `0.3.0-beta1`). Se qualcosa non va, segnalalo in una
+Nel Marketplace (o in HACS), apri **Nuvola** e scarica di nuovo l'integrazione scegliendo una
+versione di prova (per esempio `0.3.0-beta1`) al posto di quella stabile. Se qualcosa non va, segnalalo in una
 [issue](https://github.com/andker87/Home-Assistant-Nuvola/issues).
 
 </details>
@@ -304,8 +318,8 @@ python3.13 -m venv .venv
    stabile, `1.2.3-beta1` per una beta.
 2. Scrivi le note in `.github/release-notes/<versione>.md`.
 3. Da **Actions → Release → Run workflow** indica la versione. Il workflow rifà i controlli, crea
-   il tag e la release; le beta diventano pre-release, visibili in HACS solo a chi ha attivato
-   le versioni beta.
+   il tag e la release; le beta diventano pre-release, installabili dal Marketplace scegliendo
+   quella versione.
 
 </details>
 
