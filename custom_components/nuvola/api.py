@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import time
+from collections.abc import Callable
 from datetime import date
 from html import unescape
 from html.parser import HTMLParser
@@ -13,6 +14,7 @@ from typing import Any
 from urllib.parse import urljoin, urlparse
 
 from aiohttp import ClientResponseError, ClientSession, ClientTimeout
+from yarl import URL
 
 from .const import API_BASE, BASE_URL, REQUEST_TIMEOUT
 
@@ -43,14 +45,33 @@ class NuvolaApiError(Exception):
 
 
 class NuvolaApi:
-    def __init__(self, hass, username: str, password: str) -> None:
+    """Client di Nuvola.
+
+    Due modi di accesso:
+    - username e password (login "app", con il login "web" come ripiego);
+    - SPID/CIE: `password` è None, si parte da un refresh token ottenuto una volta dal
+      cookie di sessione del browser (`login_with_cookie`) e lo si rinnova da soli.
+      `on_refresh_token` riceve ogni nuovo refresh token, per salvarlo.
+    """
+
+    def __init__(
+        self,
+        hass,
+        username: str | None,
+        password: str | None,
+        *,
+        refresh_token: str | None = None,
+        on_refresh_token: Callable[[str], None] | None = None,
+    ) -> None:
         self.hass = hass
         self.username = username
         self.password = password
+        self.account_username: str | None = None
+        self._on_refresh_token = on_refresh_token
         self.session: ClientSession | None = None
         self.jwt: str | None = None
         self._jwt_expires_at = 0.0
-        self._refresh_token: str | None = None
+        self._refresh_token: str | None = refresh_token
         # Metodo di login che ha funzionato l'ultima volta: viene riprovato per primo.
         self._method: str | None = None
         self._login_lock = asyncio.Lock()
@@ -313,7 +334,54 @@ class NuvolaApi:
                 return
             await self._login_unlocked()
 
+    @property
+    def refresh_token(self) -> str | None:
+        return self._refresh_token
+
+    @property
+    def uses_spid(self) -> bool:
+        return self.password is None
+
+    async def login_with_cookie(self, cookie: str) -> None:
+        """Primo accesso SPID/CIE: scambia il cookie `nuvola` del browser con i token.
+
+        Il cookie non viene conservato: dopo lo scambio basta il refresh token.
+        """
+        value = cookie.strip().strip(";").strip()
+        if value.lower().startswith("nuvola="):
+            value = value[len("nuvola=") :].strip()
+        if not value or any(char in value for char in " ;\n\t"):
+            raise NuvolaInvalidCredentials("Il valore del cookie non è valido.")
+
+        async with self._login_lock:
+            await self.close()
+            session = await self._ensure_session()
+            session.cookie_jar.update_cookies({"nuvola": value}, URL(BASE_URL))
+            try:
+                data = await self._exchange_web_session(session, invalid_is_credentials=True)
+                self._store_web_tokens(data)
+            except NuvolaAuthError:
+                self._clear_tokens()
+                raise
+            except Exception as err:
+                self._clear_tokens()
+                raise NuvolaApiError(
+                    f"Errore di rete durante l'autenticazione ({type(err).__name__})."
+                ) from err
+            finally:
+                # Via il cookie dalla memoria: da qui in poi bastano i token.
+                await self.close()
+            if not self._refresh_token:
+                raise NuvolaAuthError("Nuvola non ha restituito un refresh token.")
+            self._method = "spid"
+
     async def _login_unlocked(self) -> None:
+        if self.uses_spid:
+            if self._refresh_token and await self._refresh():
+                return
+            raise NuvolaInvalidCredentials(
+                "L'accesso con SPID/CIE è scaduto: serve un nuovo cookie dal browser."
+            )
         methods = {"app": self._login_app, "web": self._login_web}
         order = ["web", "app"] if self._method == "web" else ["app", "web"]
         failures: dict[str, Exception] = {}
@@ -370,6 +438,9 @@ class NuvolaApi:
                 json={"refresh_token": self._refresh_token},
                 headers=APP_HEADERS,
             ) as resp:
+                if resp.status >= 500 and self.uses_spid:
+                    # Problema di Nuvola, non del token: lo si tiene per il prossimo giro.
+                    raise NuvolaApiError(f"Rinnovo del token: HTTP {resp.status}.")
                 if resp.status >= 400:
                     _LOGGER.debug("Rinnovo del token rifiutato (HTTP %s)", resp.status)
                     self._clear_tokens()
@@ -377,16 +448,33 @@ class NuvolaApi:
                 data = await resp.json(content_type=None)
             refresh = data.get("refreshToken") if isinstance(data, dict) else None
             self._set_tokens(self._token(data), refresh or self._refresh_token)
+        except NuvolaApiError:
+            raise
         except Exception as err:  # noqa: BLE001 - si ripiega sul login completo
             _LOGGER.debug("Rinnovo del token non riuscito: %s", type(err).__name__)
+            if self.uses_spid:
+                # Con SPID non c'è un login di ripiego: un errore di rete non deve
+                # buttare via il refresh token e far chiedere un nuovo cookie.
+                raise NuvolaApiError(
+                    f"Errore di rete durante il rinnovo ({type(err).__name__})."
+                ) from err
             self._clear_tokens()
             return False
         return True
 
     def _set_tokens(self, jwt: str, refresh_token: str | None) -> None:
+        changed = bool(refresh_token) and refresh_token != self._refresh_token
         self.jwt = jwt
         self._refresh_token = refresh_token
         self._jwt_expires_at = self._jwt_expiry(jwt)
+        if changed and self._on_refresh_token is not None:
+            self._on_refresh_token(refresh_token)
+
+    def _store_web_tokens(self, data: Any) -> None:
+        refresh = data.get("refreshToken") if isinstance(data, dict) else None
+        if isinstance(data, dict) and isinstance(data.get("username"), str):
+            self.account_username = data["username"]
+        self._set_tokens(self._token(data), refresh)
 
     def _clear_tokens(self) -> None:
         self.jwt = None
@@ -542,31 +630,8 @@ class NuvolaApi:
                 raise NuvolaAuthError("Troppi passaggi di login su Keycloak.")
 
             # Exchange the authenticated web session for the API JWT.
-            async with session.get(
-                API_BASE + "/login-from-web",
-                headers={"Accept": "application/json"},
-            ) as resp:
-                _LOGGER.debug(
-                    "login-from-web: HTTP %s, Content-Type=%s",
-                    resp.status,
-                    resp.headers.get("Content-Type"),
-                )
-
-                if resp.status in (401, 403):
-                    raise NuvolaAuthError(
-                        f"login-from-web: sessione non autorizzata (HTTP {resp.status})."
-                    )
-
-                if resp.status >= 400:
-                    raise NuvolaAuthError(f"login-from-web: HTTP {resp.status}.")
-
-                raw = (await resp.text()).strip()
-                try:
-                    data = json.loads(raw)
-                except ValueError:
-                    data = raw
-
-            self._set_tokens(self._token(data), None)
+            data = await self._exchange_web_session(session)
+            self._store_web_tokens(data)
 
         except NuvolaAuthError:
             self.jwt = None
@@ -576,6 +641,35 @@ class NuvolaApi:
             raise NuvolaApiError(
                 f"Errore di rete durante l'autenticazione ({type(err).__name__})."
             ) from err
+
+    async def _exchange_web_session(
+        self, session: ClientSession, *, invalid_is_credentials: bool = False
+    ) -> Any:
+        """Scambia la sessione web (cookie) con JWT e refresh token."""
+        async with session.get(
+            API_BASE + "/login-from-web",
+            headers={"Accept": "application/json"},
+        ) as resp:
+            _LOGGER.debug(
+                "login-from-web: HTTP %s, Content-Type=%s",
+                resp.status,
+                resp.headers.get("Content-Type"),
+            )
+            if resp.status in (401, 403):
+                if invalid_is_credentials:
+                    raise NuvolaInvalidCredentials(
+                        "Cookie non valido o sessione scaduta: rifai il login nel browser."
+                    )
+                raise NuvolaAuthError(
+                    f"login-from-web: sessione non autorizzata (HTTP {resp.status})."
+                )
+            if resp.status >= 400:
+                raise NuvolaAuthError(f"login-from-web: HTTP {resp.status}.")
+            raw = (await resp.text()).strip()
+        try:
+            return json.loads(raw)
+        except ValueError:
+            return raw
 
     async def _request(
         self,

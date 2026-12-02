@@ -3,16 +3,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 
 from .api import NuvolaApi, NuvolaApiError, NuvolaAuthError, NuvolaInvalidCredentials
 from .const import (
+    AUTH_SPID,
+    CONF_AUTH,
     CONF_BOARD_DOCUMENTS,
     CONF_HIDDEN_SUBJECTS,
     CONF_HOMEWORK_DAYS,
     CONF_PASSWORD,
+    CONF_REFRESH_TOKEN,
     CONF_STUDENT_ID,
     CONF_STUDENT_IDS,
     CONF_USERNAME,
@@ -55,11 +58,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    api = NuvolaApi(
-        hass,
-        entry.data[CONF_USERNAME],
-        entry.data[CONF_PASSWORD],
-    )
+    api = _make_api(hass, entry)
     try:
         students = await api.get_students()
     except NuvolaInvalidCredentials as err:
@@ -128,6 +127,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+def _make_api(hass: HomeAssistant, entry: ConfigEntry) -> NuvolaApi:
+    if entry.data.get(CONF_AUTH) != AUTH_SPID:
+        return NuvolaApi(hass, entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD])
+
+    @callback
+    def _save_refresh_token(token: str) -> None:
+        # Nuvola può dare un refresh token nuovo a ogni rinnovo: va salvato subito,
+        # altrimenti dopo un riavvio servirebbe un nuovo cookie.
+        if entry.data.get(CONF_REFRESH_TOKEN) != token:
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, CONF_REFRESH_TOKEN: token}
+            )
+
+    return NuvolaApi(
+        hass,
+        entry.data.get(CONF_USERNAME),
+        None,
+        refresh_token=entry.data.get(CONF_REFRESH_TOKEN),
+        on_refresh_token=_save_refresh_token,
+    )
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

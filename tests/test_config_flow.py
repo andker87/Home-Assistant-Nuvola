@@ -30,9 +30,14 @@ def _no_setup(monkeypatch):
     monkeypatch.setattr("custom_components.nuvola.async_setup_entry", _ok)
 
 
-async def _start(hass: HomeAssistant):
-    return await hass.config_entries.flow.async_init(
+async def _start(hass: HomeAssistant, method: str = "password"):
+    result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["password", "spid"]
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": method}
     )
 
 
