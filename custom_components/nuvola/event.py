@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from homeassistant.components.event import EventEntity
@@ -17,8 +18,17 @@ def _vote_text(vote: dict[str, Any]) -> str:
     return f"{vote.get('materia') or 'Voto'}: {vote.get('valutazione')}"
 
 
+_WEEKDAYS = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
+
+
 def _homework_text(item: dict[str, Any]) -> str:
-    return f"Compiti di {item.get('materia') or 'una materia'} per il {item.get('data')}"
+    """Es. "Compiti di Inglese per venerdì 04/12"."""
+    subject = item.get("materia") or "una materia"
+    try:
+        due = date.fromisoformat(str(item.get("data")))
+    except ValueError:
+        return f"Compiti di {subject}"
+    return f"Compiti di {subject} per {_WEEKDAYS[due.weekday()]} {due:%d/%m}"
 
 
 def _event_text(item: dict[str, Any]) -> str:

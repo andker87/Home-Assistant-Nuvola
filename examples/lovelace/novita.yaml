@@ -1,0 +1,21 @@
+# L'ultima novità di ogni figlio e della bacheca: nuovo voto, compito, evento o documento.
+# Sostituisci NOME1 e NOME2 con i nomi dei dispositivi (aggiungine altri nell'elenco).
+type: markdown
+title: Ultime novità
+content: |
+  {%- set fonti = [('NOME1', 'Primo figlio'), ('NOME2', 'Secondo figlio')] -%}
+  {%- set icone = {'nuovo_voto': '📝', 'nuovo_compito': '📚', 'nuovo_evento': '📅', 'nuovo_documento': '📌'} -%}
+  {%- set righe = namespace(n=0) -%}
+  {% for nome, etichetta in fonti + [('famiglia', 'Bacheca')] -%}
+  {%- set e = 'event.nuvola_' ~ nome ~ ('_novita_bacheche' if nome == 'famiglia' else '_novita') -%}
+  {%- set quando = as_datetime(states(e)) -%}
+  {%- if quando -%}
+  {%- set righe.n = righe.n + 1 %}
+  {{ icone.get(state_attr(e, 'event_type'), '🔔') }} **{{ etichetta }}**: {{ state_attr(e, 'testo') }}
+  {%- set q = quando | as_local %}
+  <small>{{ 'oggi' if q.date() == now().date() else q.strftime('%d/%m') }} alle {{ q.strftime('%H:%M') }}</small>
+  {% endif -%}
+  {% endfor -%}
+  {%- if righe.n == 0 -%}
+  _Nessuna novità per ora: le prime arrivano con il prossimo voto, compito o documento._
+  {%- endif %}

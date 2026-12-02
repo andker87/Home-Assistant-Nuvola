@@ -180,7 +180,7 @@ async def test_new_homework_and_event_fire(hass: HomeAssistant, freezer, mock_ap
     await _refresh(hass, entry, freezer)
     state = hass.states.get(entity_id)
     assert state.attributes["event_type"] == "nuovo_compito"
-    assert "Musica" in state.attributes["testo"]
+    assert state.attributes["testo"] == "Compiti di Musica per martedì 01/12"
 
 
 async def test_failed_refresh_does_not_refire(hass: HomeAssistant, freezer, mock_api):
