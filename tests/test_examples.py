@@ -124,6 +124,7 @@ async def test_lessons_card_hides_canteen_and_merges_hours(hass: HomeAssistant, 
 
     assert "Matematica: Equazioni di primo grado" in output
     assert "08:15-09:15" in output
+    assert "ªª" not in output
     assert "Mensa" not in output
 
 
@@ -161,8 +162,65 @@ async def test_mushroom_card_templates(hass: HomeAssistant, mock_api):
 
     assert _render(hass, cards[0]["secondary"]) == "2 da consegnare"
     assert _render(hass, cards[0]["icon_color"]) == "orange"
-    assert _render(hass, cards[1]["secondary"]) == "Domani"
+    assert _render(hass, cards[1]["primary"]) == "Domani"
+    assert _render(hass, cards[1]["secondary"]) == "Inglese"
     assert _render(hass, cards[1]["icon_color"]) == "red"
+    chips = cards[2]["chips"]
+    assert _render(hass, chips[0]["content"]) == "0 assegnati oggi"
+    assert _render(hass, chips[1]["content"]) == "Italiano: 7½"
+
+
+async def test_mushroom_family_card(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+    cards = _card("mushroom-famiglia")["cards"]
+
+    assert _render(hass, cards[1]["primary"]) == "Marco Rossi"
+    assert _render(hass, cards[1]["secondary"]) == "Domani: Inglese"
+    assert _render(hass, cards[2]["primary"]) == "Giulia Rossi"
+    assert _render(hass, cards[2]["secondary"]) == "Domani: Storia"
+    assert _render(hass, cards[3]["secondary"]) == "2 da leggere · 1 adesioni in scadenza"
+
+
+async def test_assigned_today_card(hass: HomeAssistant, mock_api):
+    await _setup(hass)
+    content = _card("compiti-assegnati-oggi")["content"]
+    assert "Oggi nessun compito nuovo" in _render(hass, content)
+
+    mock_api.get_homework_range.side_effect = None
+    mock_api.get_homework_range.return_value = [
+        {
+            "materia": "Musica",
+            "descrizioneCompito": ["Ripassare il flauto"],
+            "docente": "Neri",
+            "dataAssegnazione": f"{TODAY}T00:00:00+01:00",
+            "dataConsegna": "2026-12-04T00:00:00+01:00",
+            "allegati": [],
+        }
+    ]
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        for coordinator in entry.runtime_data.coordinators.values():
+            await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    output = _render(hass, content)
+    assert "- **Musica** · per venerdì 04/12" in output
+    assert "Ripassare il flauto" in output
+
+
+async def test_news_card(hass: HomeAssistant, mock_api):
+    await hass.config.async_set_time_zone("Europe/Rome")
+    await _setup(hass)
+    content = _card("novita")["content"]
+    assert "Nessuna novità per ora" in _render(hass, content)
+
+    hass.states.async_set(
+        "event.nuvola_marco_rossi_novita",
+        "2026-12-01T07:30:00+00:00",
+        {"event_type": "nuovo_voto", "testo": "Arte: 10"},
+    )
+    output = _render(hass, content)
+    assert "📝 **Primo figlio**: Arte: 10" in output
+    assert "oggi alle 08:30" in output
+    assert "Nessuna novità" not in output
 
 
 async def test_reminder_automation(hass: HomeAssistant, mock_api):
@@ -200,7 +258,9 @@ async def test_news_automation(hass: HomeAssistant, mock_api):
         "📝 Nuovo voto"
     )
     assert _render(hass, automation["actions"][0]["data"]["message"], trigger=trigger) == "Arte: 10"
-    trigger["to_state"] = _event_state("nuovo_compito", testo="Compiti di Musica per il 2026-12-02")
+    trigger["to_state"] = _event_state(
+        "nuovo_compito", testo="Compiti di Musica per mercoledì 02/12"
+    )
     assert _render(hass, automation["actions"][0]["data"]["title"], trigger=trigger) == (
         "📚 Nuovo compito"
     )

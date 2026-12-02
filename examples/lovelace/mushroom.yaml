@@ -1,25 +1,46 @@
-# Variante con le carte Mushroom (da installare da HACS): chip colorati per un figlio.
+# La scuola di un figlio con le carte Mushroom (da installare da HACS).
+# Sostituisci NOME con il nome del dispositivo (vedi README in questa cartella).
 type: vertical-stack
 cards:
   - type: custom:mushroom-template-card
     entity: sensor.nuvola_NOME_compiti_oggi
     primary: Compiti oggi
-    secondary: "{{ states('sensor.nuvola_NOME_compiti_oggi') }} da consegnare"
+    secondary: >-
+      {% set n = states('sensor.nuvola_NOME_compiti_oggi') | int(0) %}
+      {{ 'Niente da consegnare 🎉' if n == 0 else n ~ ' da consegnare' }}
     icon: mdi:book-open-page-variant
     icon_color: "{{ 'orange' if states('sensor.nuvola_NOME_compiti_oggi') | int(0) > 0 else 'green' }}"
   - type: custom:mushroom-template-card
     entity: sensor.nuvola_NOME_prossima_consegna
-    primary: Prossima consegna
-    secondary: >-
+    primary: >-
       {% set g = state_attr('sensor.nuvola_NOME_prossima_consegna', 'giorni_mancanti') %}
       {{ 'Niente in vista' if g is none else 'Domani' if g == 1 else 'Tra ' ~ g ~ ' giorni' }}
+    secondary: >-
+      {{ (state_attr('sensor.nuvola_NOME_prossima_consegna', 'elenco') or [])
+         | map(attribute='materia') | join(' · ') or 'Prossima consegna' }}
     icon: mdi:calendar-arrow-right
     icon_color: "{{ 'red' if state_attr('sensor.nuvola_NOME_prossima_consegna', 'giorni_mancanti') == 1 else 'blue' }}"
-  - type: custom:mushroom-template-card
-    entity: sensor.nuvola_NOME_pagamenti_da_pagare
-    primary: Pagamenti
-    secondary: >-
-      {% set s = state_attr('sensor.nuvola_NOME_pagamenti_da_pagare', 'scaduti') | int(0) %}
-      {{ 'Nessuno da fare' if states('sensor.nuvola_NOME_pagamenti_da_pagare') | int(0) == 0 else (s ~ ' scaduti' if s > 0 else states('sensor.nuvola_NOME_pagamenti_da_pagare') ~ ' da pagare') }}
-    icon: mdi:cash-clock
-    icon_color: "{{ 'red' if state_attr('sensor.nuvola_NOME_pagamenti_da_pagare', 'scaduti') | int(0) > 0 else 'green' }}"
+  - type: custom:mushroom-chips-card
+    alignment: center
+    chips:
+      - type: template
+        entity: sensor.nuvola_NOME_compiti_assegnati_oggi
+        icon: mdi:book-plus
+        icon_color: purple
+        content: "{{ states('sensor.nuvola_NOME_compiti_assegnati_oggi') }} assegnati oggi"
+      - type: template
+        entity: sensor.nuvola_NOME_ultimo_voto
+        icon: mdi:star-circle
+        icon_color: green
+        content: >-
+          {{ state_attr('sensor.nuvola_NOME_ultimo_voto', 'materia') or 'Voto' }}:
+          {{ states('sensor.nuvola_NOME_ultimo_voto') }}
+      - type: template
+        entity: sensor.nuvola_NOME_pagamenti_da_pagare
+        icon: mdi:cash-clock
+        icon_color: >-
+          {{ 'red' if state_attr('sensor.nuvola_NOME_pagamenti_da_pagare', 'scaduti') | int(0) > 0
+             else 'amber' if states('sensor.nuvola_NOME_pagamenti_da_pagare') | int(0) > 0 else 'green' }}
+        content: >-
+          {% set n = states('sensor.nuvola_NOME_pagamenti_da_pagare') | int(0) %}
+          {{ 'Pagamenti ok' if n == 0 else n ~ ' da pagare' }}

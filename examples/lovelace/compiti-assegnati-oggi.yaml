@@ -1,0 +1,14 @@
+# I compiti assegnati oggi a un figlio, anche se si consegnano più avanti: "cosa vi hanno dato?".
+# Sostituisci NOME con il nome del dispositivo (vedi README in questa cartella).
+type: markdown
+title: Assegnati oggi
+content: |
+  {%- set giorni = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'] -%}
+  {%- set elenco = state_attr('sensor.nuvola_NOME_compiti_assegnati_oggi', 'elenco') or [] -%}
+  {% for c in elenco | sort(attribute='data') -%}
+  {%- set d = strptime(c.data, '%Y-%m-%d') -%}
+  - **{{ c.materia }}** · per {{ giorni[d.weekday()] }} {{ d.strftime('%d/%m') }}
+    {{ c.descrizione | replace('\n', ' ') }}
+  {% else -%}
+  _Oggi nessun compito nuovo_ 😌
+  {% endfor %}

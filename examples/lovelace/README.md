@@ -18,16 +18,30 @@ Il dispositivo **Nuvola - Famiglia** (bacheche) ha entità del tipo
 
 ## Le card
 
-| File | Cosa mostra | Serve |
+Le immagini usano dati inventati. Le card **standard** funzionano su qualsiasi Home Assistant; per
+quelle **Mushroom** installa prima [Mushroom](https://github.com/piitaya/lovelace-mushroom) da HACS.
+
+### Standard
+
+| File | Cosa mostra | Anteprima |
 |---|---|---|
-| [`compiti.yaml`](compiti.yaml) | Compiti di oggi e **prossima consegna** ("domani", oppure "lunedì 7/12") | niente |
-| [`compiti-famiglia.yaml`](compiti-famiglia.yaml) | La prossima consegna di **tutti i figli**, adatta a un tablet o a una TV | niente |
-| [`lezioni.yaml`](lezioni.yaml) | Cosa si è fatto in classe oggi, con le ore unite e il servizio mensa nascosto | niente |
-| [`voti.yaml`](voti.yaml) | Voti per materia, anche i giudizi della primaria | niente |
-| [`pagamenti.yaml`](pagamenti.yaml) | Pagamenti da fare, con i **scaduti** in rosso | niente |
-| [`bacheca.yaml`](bacheca.yaml) | Documenti non letti e adesioni in scadenza | niente |
-| [`riepilogo.yaml`](riepilogo.yaml) | Colpo d'occhio su un figlio, senza modelli | niente |
-| [`mushroom.yaml`](mushroom.yaml) | Chip colorati per compiti, prossima consegna e pagamenti | [Mushroom](https://github.com/piitaya/lovelace-mushroom) |
+| [`scheda-figlio.yaml`](scheda-figlio.yaml) | La scuola di un figlio a colpo d'occhio, con le tessere moderne | <img src="../../docs/img/card/scheda-figlio.png" width="260"> |
+| [`compiti.yaml`](compiti.yaml) | Compiti di oggi e **prossima consegna** ("domani", oppure "lunedì 7/12") | <img src="../../docs/img/card/compiti.png" width="260"> |
+| [`compiti-assegnati-oggi.yaml`](compiti-assegnati-oggi.yaml) | I compiti **assegnati oggi**, con il giorno di consegna | <img src="../../docs/img/card/compiti-assegnati-oggi.png" width="260"> |
+| [`compiti-famiglia.yaml`](compiti-famiglia.yaml) | La prossima consegna di **tutti i figli** | <img src="../../docs/img/card/compiti-famiglia.png" width="260"> |
+| [`novita.yaml`](novita.yaml) | L'**ultima novità** di ogni figlio e della bacheca | <img src="../../docs/img/card/novita.png" width="260"> |
+| [`lezioni.yaml`](lezioni.yaml) | Cosa si è fatto in classe oggi, con le ore unite e il servizio mensa nascosto | <img src="../../docs/img/card/lezioni.png" width="260"> |
+| [`voti.yaml`](voti.yaml) | Voti per materia, anche i giudizi della primaria | <img src="../../docs/img/card/voti.png" width="260"> |
+| [`pagamenti.yaml`](pagamenti.yaml) | Pagamenti da fare, con i **scaduti** in rosso | <img src="../../docs/img/card/pagamenti.png" width="260"> |
+| [`bacheca.yaml`](bacheca.yaml) | Documenti non letti e adesioni in scadenza | <img src="../../docs/img/card/bacheca.png" width="260"> |
+| [`riepilogo.yaml`](riepilogo.yaml) | Colpo d'occhio compatto, senza modelli | <img src="../../docs/img/card/riepilogo.png" width="260"> |
+
+### Mushroom
+
+| File | Cosa mostra | Anteprima |
+|---|---|---|
+| [`mushroom-famiglia.yaml`](mushroom-famiglia.yaml) | Tutti i figli e la bacheca in una schermata; il campanellino segnala i compiti assegnati oggi | <img src="../../docs/img/card/mushroom-famiglia.png" width="260"> |
+| [`mushroom.yaml`](mushroom.yaml) | Un figlio: compiti, prossima consegna e chip per assegnati oggi, ultimo voto e pagamenti | <img src="../../docs/img/card/mushroom.png" width="260"> |
 
 ## Le automazioni
 

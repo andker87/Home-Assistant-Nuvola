@@ -1,0 +1,38 @@
+# Tutti i figli e la bacheca in una schermata, con le carte Mushroom (da installare da HACS).
+# Sostituisci NOME1 e NOME2 con i nomi dei dispositivi; per un terzo figlio copia un blocco.
+type: vertical-stack
+cards:
+  - type: custom:mushroom-title-card
+    title: Scuola
+    subtitle: "{{ now().strftime('%d/%m') }}"
+  - type: custom:mushroom-template-card
+    entity: sensor.nuvola_NOME1_prossima_consegna
+    primary: "{{ (device_attr(device_id('sensor.nuvola_NOME1_prossima_consegna'), 'name_by_user') or device_attr(device_id('sensor.nuvola_NOME1_prossima_consegna'), 'name')) | replace('Nuvola - ', '') }}"
+    secondary: >-
+      {% set s = 'sensor.nuvola_NOME1_prossima_consegna' %}
+      {% set g = state_attr(s, 'giorni_mancanti') %}
+      {% if g is none %}Nessun compito in vista 🎉{% else %}{{ 'Domani' if g == 1 else 'Tra ' ~ g ~ ' giorni' }}: {{ (state_attr(s, 'elenco') or []) | map(attribute='materia') | join(', ') }}{% endif %}
+    icon: mdi:account-school
+    icon_color: "{{ 'red' if state_attr('sensor.nuvola_NOME1_prossima_consegna', 'giorni_mancanti') == 1 else 'blue' }}"
+    badge_icon: "{{ 'mdi:bell' if states('sensor.nuvola_NOME1_compiti_assegnati_oggi') | int(0) > 0 else '' }}"
+    badge_color: purple
+  - type: custom:mushroom-template-card
+    entity: sensor.nuvola_NOME2_prossima_consegna
+    primary: "{{ (device_attr(device_id('sensor.nuvola_NOME2_prossima_consegna'), 'name_by_user') or device_attr(device_id('sensor.nuvola_NOME2_prossima_consegna'), 'name')) | replace('Nuvola - ', '') }}"
+    secondary: >-
+      {% set s = 'sensor.nuvola_NOME2_prossima_consegna' %}
+      {% set g = state_attr(s, 'giorni_mancanti') %}
+      {% if g is none %}Nessun compito in vista 🎉{% else %}{{ 'Domani' if g == 1 else 'Tra ' ~ g ~ ' giorni' }}: {{ (state_attr(s, 'elenco') or []) | map(attribute='materia') | join(', ') }}{% endif %}
+    icon: mdi:account-school
+    icon_color: "{{ 'red' if state_attr('sensor.nuvola_NOME2_prossima_consegna', 'giorni_mancanti') == 1 else 'blue' }}"
+    badge_icon: "{{ 'mdi:bell' if states('sensor.nuvola_NOME2_compiti_assegnati_oggi') | int(0) > 0 else '' }}"
+    badge_color: purple
+  - type: custom:mushroom-template-card
+    entity: sensor.nuvola_famiglia_bacheca_documenti_non_letti
+    primary: Bacheca
+    secondary: >-
+      {% set n = states('sensor.nuvola_famiglia_bacheca_documenti_non_letti') | int(0) %}
+      {% set a = states('sensor.nuvola_famiglia_bacheca_adesioni_in_scadenza') | int(0) %}
+      {{ 'Tutto letto' if n == 0 else n ~ ' da leggere' }}{{ ' · ' ~ a ~ ' adesioni in scadenza' if a > 0 else '' }}
+    icon: mdi:pin
+    icon_color: "{{ 'amber' if states('sensor.nuvola_famiglia_bacheca_documenti_non_letti') | int(0) > 0 else 'grey' }}"

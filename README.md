@@ -13,7 +13,12 @@ Nuvola per Home Assistant collega il **registro elettronico Nuvola** a Home Assi
 compiti, voti, assenze, avvisi e pagamenti di **ogni figlio** direttamente sulla tua dashboard:
 da consultare sul telefono, sul tablet o sulla TV di casa, oppure in una notifica.
 
-<!-- Screenshot della dashboard: da aggiungere -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/vetrina-dark.png">
+  <img src="docs/img/vetrina-light.png" alt="Esempio di dashboard: compiti, novità, lezioni e voti di due figli (dati inventati)">
+</picture>
+
+<sub>Dati inventati. Le card sono negli <a href="examples/lovelace">esempi</a>, pronte da copiare.</sub>
 
 ## 📖 Indice
 
@@ -136,11 +141,15 @@ quale è stato usato: `Accesso a Nuvola riuscito con il login app` oppure `web`.
 
 ## 🪞 Sulla dashboard
 
-Una cartella di **esempi pronti da copiare**, tutti provati: compiti con la prossima consegna,
-compiti di tutti i figli (adatta a una TV), lezioni, voti per materia, pagamenti con gli scaduti in
-rosso, bacheca, un colpo d'occhio senza modelli e una versione per Mushroom. Più le automazioni:
-il promemoria dei compiti alle 17, le notifiche per un nuovo voto, compito o documento, e l'avviso
-per gli scioperi.
+Una cartella di **esempi pronti da copiare**, tutti provati: con le card standard di Home Assistant
+per chi non vuole installare nulla, e con [Mushroom](https://github.com/piitaya/lovelace-mushroom)
+per chi vuole qualcosa di più curato. Più le automazioni: il promemoria dei compiti alle 17, le
+notifiche per un nuovo voto, compito o documento, e l'avviso per gli scioperi.
+
+| Standard | Mushroom |
+|---|---|
+| <img src="docs/img/card/scheda-figlio.png" width="380" alt="Scheda di un figlio con le tessere"> | <img src="docs/img/card/mushroom-famiglia.png" width="380" alt="Tutta la famiglia con Mushroom"> |
+| <img src="docs/img/card/novita.png" width="380" alt="Ultime novità"> | <img src="docs/img/card/mushroom.png" width="380" alt="Un figlio con Mushroom"> |
 
 👉 **[`examples/lovelace`](examples/lovelace)**: come usarli è spiegato nel README della cartella.
 

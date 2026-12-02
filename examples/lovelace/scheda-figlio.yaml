@@ -1,0 +1,37 @@
+# La scuola di un figlio a colpo d'occhio, con le tessere moderne di Home Assistant (nessun modello).
+# Sostituisci NOME con il nome del dispositivo (vedi README in questa cartella).
+type: grid
+columns: 2
+square: false
+cards:
+  - type: heading
+    heading: Scuola
+    heading_style: title
+    icon: mdi:school
+    grid_options:
+      columns: full
+  - type: tile
+    entity: sensor.nuvola_NOME_compiti_oggi
+    name: Compiti oggi
+    color: orange
+  - type: tile
+    entity: sensor.nuvola_NOME_prossima_consegna
+    name: Giorni alla prossima consegna
+    state_content: giorni_mancanti
+    color: blue
+  - type: tile
+    entity: sensor.nuvola_NOME_compiti_assegnati_oggi
+    name: Assegnati oggi
+    color: purple
+  - type: tile
+    entity: sensor.nuvola_NOME_ultimo_voto
+    name: Ultimo voto
+    color: green
+  - type: tile
+    entity: sensor.nuvola_NOME_assenze_non_giustificate
+    name: Da giustificare
+    color: red
+  - type: tile
+    entity: sensor.nuvola_NOME_pagamenti_da_pagare
+    name: Pagamenti
+    color: amber
