@@ -3,10 +3,25 @@
     "step": {
       "user": {
         "title": "Nuvola Madisoft",
+        "description": "Come entri in Nuvola?",
+        "menu_options": {
+          "password": "Con username e password",
+          "spid": "Con SPID o CIE (cookie del browser)"
+        }
+      },
+      "password": {
+        "title": "Nuvola Madisoft",
         "description": "Inserisci le credenziali usate per accedere a Nuvola.",
         "data": {
           "username": "Nome utente",
           "password": "Password"
+        }
+      },
+      "spid": {
+        "title": "Accesso con SPID o CIE",
+        "description": "1. Nel browser del computer entra in Nuvola con SPID o CIE, come sempre.\n2. Premi F12 e apri **Applicazione** (Chrome, Edge) o **Archiviazione** (Firefox) → **Cookie** → `https://nuvola.madisoft.it`.\n3. Copia il **valore** del cookie `nuvola` e incollalo qui.\n\nIl cookie vale come una password: non condividerlo. Home Assistant lo usa una volta sola e non lo salva.",
+        "data": {
+          "cookie": "Valore del cookie nuvola"
         }
       },
       "students": {
@@ -22,6 +37,13 @@
         "data": {
           "password": "Nuova password"
         }
+      },
+      "reauth_spid": {
+        "title": "Accesso SPID/CIE da rinnovare",
+        "description": "L'accesso a Nuvola di **{username}** è scaduto. Entra di nuovo in Nuvola con SPID o CIE dal browser e incolla qui il nuovo valore del cookie `nuvola` (F12 → Applicazione/Archiviazione → Cookie).",
+        "data": {
+          "cookie": "Valore del cookie nuvola"
+        }
       }
     },
     "error": {
@@ -30,7 +52,9 @@
       "no_students": "Nessuno studente associato all'account.",
       "too_many_students": "Puoi selezionare da 1 a 5 studenti.",
       "unknown": "Errore inatteso.",
-      "login_failed": "Login non completato: {detail}"
+      "login_failed": "Login non completato: {detail}",
+      "invalid_cookie": "Cookie non valido o sessione scaduta: rifai il login nel browser e copia di nuovo il valore del cookie nuvola.",
+      "wrong_account": "Questo cookie appartiene a un altro account Nuvola."
     },
     "abort": {
       "already_configured": "Questo account Nuvola è già configurato.",
@@ -49,6 +73,9 @@
           "hidden_subjects": "Materie da non mostrare nelle lezioni (facoltativo)"
         }
       }
+    },
+    "abort": {
+      "not_loaded": "L'integrazione non è attiva: rinnova l'accesso SPID/CIE e riprova."
     }
   },
   "services": {

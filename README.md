@@ -140,7 +140,9 @@ avanti (da 14 a 90, predefinito 30) e quanti **documenti di bacheca** mostrare n
 
 ### 🔐 Come avviene l'accesso
 
-L'integrazione prova due strade, in automatico:
+All'inizio scegli come entri in Nuvola: **username e password**, oppure **SPID o CIE** (vedi sotto).
+
+Con username e password l'integrazione prova due strade, in automatico:
 
 1. 📱 **Login "da app"**: lo stesso dell'app ufficiale di Nuvola. L'accesso viene rinnovato ogni
    30 minuti **senza reinserire la password**, quindi Nuvola vede pochissimi login.
@@ -148,6 +150,23 @@ L'integrazione prova due strade, in automatico:
 
 Il metodo che funziona viene **ricordato** e usato per primo le volte successive. Nel log trovi
 quale è stato usato: `Accesso a Nuvola riuscito con il login app` oppure `web`.
+
+### 🪪 Accesso con SPID o CIE (in prova)
+
+Per le scuole che hanno tolto username e password. L'identità digitale richiede te, quindi il
+primo accesso si fa dal browser e poi si passa a Home Assistant **una sola volta**:
+
+1. Dal **computer**, entra in Nuvola con SPID o CIE come sempre.
+2. Premi **F12** e apri **Applicazione** (Chrome, Edge) oppure **Archiviazione** (Firefox) →
+   **Cookie** → `https://nuvola.madisoft.it`.
+3. Copia il **valore** del cookie che si chiama `nuvola`.
+4. In Home Assistant aggiungi Nuvola, scegli **Con SPID o CIE** e incolla il valore.
+
+Da lì l'integrazione usa lo stesso rinnovo automatico dell'app di Nuvola: il cookie non viene
+salvato e non serve più. Se un giorno l'accesso scade, Home Assistant mostra l'avviso
+**Riautenticazione richiesta** e ti chiede un cookie nuovo, senza rimuovere nulla.
+
+> ⚠️ Il cookie vale come una password: non incollarlo in chat, forum o segnalazioni.
 
 ---
 
@@ -176,9 +195,9 @@ notifiche per un nuovo voto, compito o documento, e l'avviso per gli scioperi.
 
 <br>
 
-L'accesso con SPID/CIE non è ancora supportato (è nella [roadmap](ROADMAP.md#-accesso-con-spidcie)). Se però
-la scuola ti ha dato anche **username e password** per l'app di Nuvola, il login "da app" potrebbe
-funzionare lo stesso: non è garantito, ma vale la pena provare.
+Sì, dalla versione 0.9 (per ora in prova): segui
+[Accesso con SPID o CIE](#-accesso-con-spid-o-cie-in-prova). Se la scuola ti ha dato anche
+**username e password** per l'app, puoi usare quelli: è il modo più semplice.
 
 </details>
 
@@ -261,7 +280,6 @@ Le prossime cose, in breve; il dettaglio è in **[ROADMAP.md](ROADMAP.md)**.
 - 🔜 Un **ripiego automatico** se Madisoft cambia la richiesta per intervalli, una **diagnostica
   scaricabile** per le segnalazioni (con i dati personali oscurati) e gli **eventi con una data**
   nel calendario
-- 🪪 **Accesso con SPID/CIE** tramite il cookie del browser
 - 🕒 **Colloqui, pagelle, questionari, note** in sola lettura: servono scuole e dati veri con cui
   provarli. **Cerco tester**, soprattutto per medie e superiori (voti numerici)
 - ❌ Tutto ciò che **scrive o paga** (giustificare, prenotare, pagare) è escluso di proposito: i

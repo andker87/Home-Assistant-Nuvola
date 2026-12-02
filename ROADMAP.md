@@ -28,6 +28,7 @@ Legenda: ✅ fatto · 🔜 prossima · 🕒 più avanti · 🧪 serve un tester 
 | Bacheche | Documenti non letti e adesioni in scadenza, dispositivo **Famiglia**, scoperta automatica |
 | Pagamenti | Da pagare, scaduti, esenti, conteggio per stato |
 | Lingue | Interfaccia di configurazione in italiano e in inglese (i nomi delle entità restano in italiano) |
+| Accesso SPID/CIE | Con il cookie del browser, una volta sola, poi rinnovo automatico (in prova) |
 | Accesso | Login da app con rinnovo, login web come ripiego, password scaduta gestita da Home Assistant |
 | Qualità | CI (hassfest, validazione Marketplace/HACS, ruff), test su dati simulati, esempi di card verificati |
 
@@ -48,24 +49,14 @@ Un file per le segnalazioni di errore con **tutti i dati personali oscurati**.
 
 ---
 
-## 🪪 Accesso con SPID/CIE
+## 🪪 Accesso con SPID/CIE — in prova dalla 0.9
 
-Alcune scuole permettono l'accesso al sito solo con SPID o CIE. Oggi l'integrazione richiede
-**username e password** di Nuvola (spesso la scuola le dà anche a chi entra con SPID, per l'app).
+Per le scuole che hanno tolto username e password: si copia una volta il cookie `nuvola` dal
+browser dopo il login SPID/CIE, l'integrazione lo scambia con un accesso all'API e da lì si rinnova
+da sola con il refresh token, come l'app. Il cookie non viene salvato. Se il rinnovo viene
+rifiutato, Home Assistant chiede un cookie nuovo con l'avviso di riautenticazione.
 
-**Come potrebbe funzionare**
-1. Si fa il login con SPID nel browser, come sempre.
-2. Si copia il cookie di sessione `nuvola` dagli strumenti per sviluppatori del browser.
-3. Lo si incolla nella configurazione: l'integrazione lo scambia con un accesso all'API.
-
-**Limiti, da dire chiaramente**
-- Il cookie è una credenziale **equivalente a una sessione già aperta**: va trattato come una
-  password e non condiviso.
-- **Scade** con la sessione web: ogni tanto l'accesso va rifatto, e Home Assistant dovrà chiederlo
-  con l'avviso di riautenticazione.
-- Non può essere un login automatico: l'identità digitale richiede la persona.
-
-Priorità media: ha senso se c'è chi ne ha davvero bisogno e può aiutare a provarlo. 🧪
+Da verificare con l'uso: per quanto tempo il rinnovo continua a funzionare senza rifare il login. 🧪
 
 Non sono previsti l'autenticazione a due fattori (OTP) né l'accesso con più scuole diverse sullo
 stesso account.

@@ -14,10 +14,14 @@ from .api import (
     NuvolaInvalidCredentials,
 )
 from .const import (
+    AUTH_SPID,
+    CONF_AUTH,
     CONF_BOARD_DOCUMENTS,
+    CONF_COOKIE,
     CONF_HIDDEN_SUBJECTS,
     CONF_HOMEWORK_DAYS,
     CONF_PASSWORD,
+    CONF_REFRESH_TOKEN,
     CONF_STUDENT_IDS,
     CONF_USERNAME,
     DEFAULT_BOARD_DOCUMENTS,
@@ -35,50 +39,29 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 2
 
     def __init__(self) -> None:
-        self._username = ""
-        self._password = ""
+        self._data: dict[str, Any] = {}
         self._students: list[dict[str, Any]] = []
 
     async def async_step_user(self, user_input=None):
+        """Si sceglie come entrare: username e password, oppure SPID/CIE."""
+        return self.async_show_menu(step_id="user", menu_options=["password", "spid"])
+
+    async def async_step_password(self, user_input=None):
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {"detail": ""}
         if user_input:
-            self._username = user_input[CONF_USERNAME].strip()
-            self._password = user_input[CONF_PASSWORD]
-
-            await self.async_set_unique_id(self._username.lower())
+            username = user_input[CONF_USERNAME].strip()
+            await self.async_set_unique_id(username.lower())
             self._abort_if_unique_id_configured()
 
-            api = NuvolaApi(self.hass, self._username, self._password)
-            try:
-                await api.login()
-                self._students = await api.get_students()
-                if not self._students:
-                    errors["base"] = "no_students"
-                elif len(self._students) == 1:
-                    await api.close()
-                    return self.async_create_entry(
-                        title=f"Nuvola - {self._student_name(self._students[0])}",
-                        data={
-                            CONF_USERNAME: self._username,
-                            CONF_PASSWORD: self._password,
-                            CONF_STUDENT_IDS: [int(self._students[0]["id"])],
-                        },
-                    )
-                else:
-                    await api.close()
-                    return await self.async_step_students()
-            except NuvolaInvalidCredentials:
-                errors["base"] = "invalid_auth"
-            except NuvolaAuthError as err:
-                errors["base"] = "login_failed"
-                placeholders["detail"] = str(err)
-            except NuvolaApiError:
-                errors["base"] = "cannot_connect"
-            except Exception:
-                errors["base"] = "unknown"
-            finally:
-                await api.close()
+            api = NuvolaApi(self.hass, username, user_input[CONF_PASSWORD])
+            self._data = {
+                CONF_USERNAME: username,
+                CONF_PASSWORD: user_input[CONF_PASSWORD],
+            }
+            result = await self._check_and_continue(api, api.login(), errors, placeholders)
+            if result is not None:
+                return result
 
         schema = vol.Schema(
             {
@@ -87,11 +70,84 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             }
         )
         return self.async_show_form(
-            step_id="user",
+            step_id="password",
             data_schema=schema,
             errors=errors,
             description_placeholders=placeholders,
         )
+
+    async def async_step_spid(self, user_input=None):
+        """Accesso SPID/CIE: si incolla il cookie `nuvola` preso dal browser."""
+        errors: dict[str, str] = {}
+        placeholders: dict[str, str] = {"detail": ""}
+        if user_input:
+            api = NuvolaApi(self.hass, None, None)
+            try:
+                await api.login_with_cookie(user_input[CONF_COOKIE])
+            except NuvolaInvalidCredentials:
+                errors["base"] = "invalid_cookie"
+            except NuvolaAuthError as err:
+                errors["base"] = "login_failed"
+                placeholders["detail"] = str(err)
+            except NuvolaApiError:
+                errors["base"] = "cannot_connect"
+            except Exception:
+                errors["base"] = "unknown"
+            if errors:
+                await api.close()
+            else:
+                username = api.account_username or ""
+                if username:
+                    await self.async_set_unique_id(username.lower())
+                    self._abort_if_unique_id_configured()
+                self._data = {
+                    CONF_AUTH: AUTH_SPID,
+                    CONF_USERNAME: username,
+                    CONF_REFRESH_TOKEN: api.refresh_token,
+                }
+                result = await self._check_and_continue(api, None, errors, placeholders)
+                if result is not None:
+                    return result
+
+        return self.async_show_form(
+            step_id="spid",
+            data_schema=vol.Schema({vol.Required(CONF_COOKIE): vol.All(str, vol.Length(min=1))}),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
+    async def _check_and_continue(self, api: NuvolaApi, login, errors, placeholders):
+        """Legge gli studenti e crea la voce, o passa alla scelta degli studenti."""
+        try:
+            if login is not None:
+                await login
+            self._students = await api.get_students()
+            spid = self._data.get(CONF_AUTH) == AUTH_SPID
+            if spid:
+                # Il rinnovo può aver cambiato il refresh token: si salva l'ultimo.
+                self._data[CONF_REFRESH_TOKEN] = api.refresh_token
+            if not self._students:
+                errors["base"] = "no_students"
+            elif len(self._students) == 1:
+                return self.async_create_entry(
+                    title=f"Nuvola - {self._student_name(self._students[0])}",
+                    data={**self._data, CONF_STUDENT_IDS: [int(self._students[0]["id"])]},
+                )
+            else:
+                return await self.async_step_students()
+        except NuvolaInvalidCredentials:
+            spid = self._data.get(CONF_AUTH) == AUTH_SPID
+            errors["base"] = "invalid_cookie" if spid else "invalid_auth"
+        except NuvolaAuthError as err:
+            errors["base"] = "login_failed"
+            placeholders["detail"] = str(err)
+        except NuvolaApiError:
+            errors["base"] = "cannot_connect"
+        except Exception:
+            errors["base"] = "unknown"
+        finally:
+            await api.close()
+        return None
 
     async def async_step_students(self, user_input=None):
         errors: dict[str, str] = {}
@@ -103,11 +159,7 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 return self.async_create_entry(
                     title=self._entry_title(student_ids),
-                    data={
-                        CONF_USERNAME: self._username,
-                        CONF_PASSWORD: self._password,
-                        CONF_STUDENT_IDS: student_ids,
-                    },
+                    data={**self._data, CONF_STUDENT_IDS: student_ids},
                 )
 
         return self.async_show_form(
@@ -128,7 +180,9 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_reauth(self, entry_data):
-        """Nuvola ha rifiutato la password salvata (scaduta o cambiata)."""
+        """Nuvola ha rifiutato l'accesso salvato: password scaduta o sessione SPID finita."""
+        if entry_data.get(CONF_AUTH) == AUTH_SPID:
+            return await self.async_step_reauth_spid()
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input=None):
@@ -160,6 +214,42 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=vol.Schema({vol.Required(CONF_PASSWORD): vol.All(str, vol.Length(min=1))}),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
+    async def async_step_reauth_spid(self, user_input=None):
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        placeholders = {"username": entry.data.get(CONF_USERNAME) or "", "detail": ""}
+
+        if user_input:
+            api = NuvolaApi(self.hass, None, None)
+            try:
+                await api.login_with_cookie(user_input[CONF_COOKIE])
+            except NuvolaInvalidCredentials:
+                errors["base"] = "invalid_cookie"
+            except NuvolaAuthError as err:
+                errors["base"] = "login_failed"
+                placeholders["detail"] = str(err)
+            except NuvolaApiError:
+                errors["base"] = "cannot_connect"
+            except Exception:
+                errors["base"] = "unknown"
+            else:
+                saved = (entry.data.get(CONF_USERNAME) or "").lower()
+                if saved and api.account_username and api.account_username.lower() != saved:
+                    errors["base"] = "wrong_account"
+                else:
+                    return self.async_update_reload_and_abort(
+                        entry, data_updates={CONF_REFRESH_TOKEN: api.refresh_token}
+                    )
+            finally:
+                await api.close()
+
+        return self.async_show_form(
+            step_id="reauth_spid",
+            data_schema=vol.Schema({vol.Required(CONF_COOKIE): vol.All(str, vol.Length(min=1))}),
             errors=errors,
             description_placeholders=placeholders,
         )
@@ -215,13 +305,22 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input=None):
         errors: dict[str, str] = {}
-        api = NuvolaApi(
-            self.hass,
-            self.config_entry.data[CONF_USERNAME],
-            self.config_entry.data[CONF_PASSWORD],
-        )
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        # Si usa la connessione già aperta: con SPID un secondo client consumerebbe il
+        # refresh token di quello in uso.
+        api = runtime.api if runtime is not None else None
+        own_api = api is None
+        if own_api:
+            if self.config_entry.data.get(CONF_AUTH) == AUTH_SPID:
+                return self.async_abort(reason="not_loaded")
+            api = NuvolaApi(
+                self.hass,
+                self.config_entry.data[CONF_USERNAME],
+                self.config_entry.data[CONF_PASSWORD],
+            )
         try:
-            await api.login()
+            if own_api:
+                await api.login()
             self._students = await api.get_students()
         except NuvolaAuthError:
             errors["base"] = "invalid_auth"
@@ -230,7 +329,8 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
         except Exception:
             errors["base"] = "unknown"
         finally:
-            await api.close()
+            if own_api:
+                await api.close()
 
         if errors:
             return self.async_show_form(

@@ -5,6 +5,11 @@ API_BASE = BASE_URL + "/api-studente/v1"
 
 CONF_USERNAME = "username"
 CONF_PASSWORD = "password"
+CONF_AUTH = "auth"  # "password" (predefinito) oppure "spid"
+AUTH_PASSWORD = "password"
+AUTH_SPID = "spid"
+CONF_REFRESH_TOKEN = "refresh_token"  # solo per l'accesso SPID/CIE
+CONF_COOKIE = "cookie"  # usato solo nel modulo, mai salvato
 CONF_STUDENT_IDS = "student_ids"
 CONF_BOARD_DOCUMENTS = "board_documents"
 CONF_STUDENT_ID = "student_id"  # legacy key for migration

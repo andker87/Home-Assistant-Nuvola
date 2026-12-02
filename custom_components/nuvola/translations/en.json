@@ -3,10 +3,25 @@
     "step": {
       "user": {
         "title": "Nuvola Madisoft",
+        "description": "How do you sign in to Nuvola?",
+        "menu_options": {
+          "password": "With username and password",
+          "spid": "With SPID or CIE (browser cookie)"
+        }
+      },
+      "password": {
+        "title": "Nuvola Madisoft",
         "description": "Enter the credentials you use to sign in to Nuvola.",
         "data": {
           "username": "Username",
           "password": "Password"
+        }
+      },
+      "spid": {
+        "title": "Sign in with SPID or CIE",
+        "description": "1. In your computer's browser, sign in to Nuvola with SPID or CIE as usual.\n2. Press F12 and open **Application** (Chrome, Edge) or **Storage** (Firefox) → **Cookies** → `https://nuvola.madisoft.it`.\n3. Copy the **value** of the `nuvola` cookie and paste it here.\n\nThe cookie works like a password: don't share it. Home Assistant uses it once and does not store it.",
+        "data": {
+          "cookie": "Value of the nuvola cookie"
         }
       },
       "students": {
@@ -22,6 +37,13 @@
         "data": {
           "password": "New password"
         }
+      },
+      "reauth_spid": {
+        "title": "SPID/CIE sign-in needs renewing",
+        "description": "The Nuvola sign-in for **{username}** has expired. Sign in to Nuvola again with SPID or CIE in your browser and paste the new value of the `nuvola` cookie here (F12 → Application/Storage → Cookies).",
+        "data": {
+          "cookie": "Value of the nuvola cookie"
+        }
       }
     },
     "error": {
@@ -30,7 +52,9 @@
       "no_students": "No students are linked to this account.",
       "too_many_students": "You can select from 1 to 5 students.",
       "unknown": "Unexpected error.",
-      "login_failed": "Sign-in not completed: {detail}"
+      "login_failed": "Sign-in not completed: {detail}",
+      "invalid_cookie": "Invalid cookie or expired session: sign in again in your browser and copy the value of the nuvola cookie again.",
+      "wrong_account": "This cookie belongs to a different Nuvola account."
     },
     "abort": {
       "already_configured": "This Nuvola account is already configured.",
@@ -49,6 +73,9 @@
           "hidden_subjects": "Subjects to hide from lessons (optional)"
         }
       }
+    },
+    "abort": {
+      "not_loaded": "The integration is not running: renew the SPID/CIE sign-in and try again."
     }
   },
   "services": {
