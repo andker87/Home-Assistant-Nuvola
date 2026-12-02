@@ -55,17 +55,22 @@ ufficiali di Home Assistant e HACS.
 Per **ogni figlio** (fino a 5 con un solo account) un dispositivo con:
 
 - 📚 **Compiti**: di oggi, **prossima consegna** ("domani", oppure "lunedì") e fino a 90 giorni
-  avanti, così anche i compiti per le vacanze. Con testo completo, docente e allegati
-- 📖 **Argomenti delle lezioni**: cosa si è fatto in classe oggi e nei giorni scorsi
+  avanti, così anche i compiti per le vacanze, e quelli **assegnati oggi** anche se si consegnano
+  più avanti. Con testo completo, docente e allegati
+- 📖 **Argomenti delle lezioni**: cosa si è fatto in classe oggi e nei giorni scorsi, con la
+  possibilità di nascondere voci non didattiche come "Servizio mensa" (scegli tu quali)
 - 📝 **Voti**: ultimo voto, voti **per materia** (anche i giudizi della primaria) e media
 - 🚸 **Assenze, ritardi e uscite**, con quelle da giustificare
 - 📣 **Eventi e circolari**, con i non letti e le **adesioni da dare**
 - 💶 **Pagamenti**: da fare, **scaduti**, esenti
 - 🗓 Un **calendario** dei compiti
+- 🔔 Un **evento "Novità"** che scatta quando compare un nuovo voto, compito o evento, pronto per le
+  notifiche: senza raffiche dopo un riavvio e senza avvisi doppi
 
 E un dispositivo **Famiglia**, per ciò che è della scuola e non di un figlio:
 
-- 📌 **Bacheche**: documenti non letti e adesioni in scadenza, come nell'app
+- 📌 **Bacheche**: documenti non letti e adesioni in scadenza, come nell'app, e un evento quando
+  compare un **nuovo documento**
 
 Tutto si aggiorna ogni **10 minuti** (o subito con il servizio `nuvola.refresh`), con l'accesso
 "da app" che si rinnova da solo e, se la password scade, un avviso in Home Assistant per inserire
@@ -133,8 +138,9 @@ quale è stato usato: `Accesso a Nuvola riuscito con il login app` oppure `web`.
 
 Una cartella di **esempi pronti da copiare**, tutti provati: compiti con la prossima consegna,
 compiti di tutti i figli (adatta a una TV), lezioni, voti per materia, pagamenti con gli scaduti in
-rosso, bacheca, un colpo d'occhio senza modelli e una versione per Mushroom. Più due automazioni:
-il promemoria dei compiti alle 17 e l'avviso per gli scioperi.
+rosso, bacheca, un colpo d'occhio senza modelli e una versione per Mushroom. Più le automazioni:
+il promemoria dei compiti alle 17, le notifiche per un nuovo voto, compito o documento, e l'avviso
+per gli scioperi.
 
 👉 **[`examples/lovelace`](examples/lovelace)**: come usarli è spiegato nel README della cartella.
 
@@ -229,9 +235,9 @@ minorenni**: oscurali prima di condividere screenshot o log.
 
 Le prossime cose, in breve; il dettaglio è in **[ROADMAP.md](ROADMAP.md)**.
 
-- 🔜 **Eventi di Home Assistant** per le novità (nuovo voto, nuovo compito, nuovo documento)
-- 🔜 **Compiti assegnati oggi**, opzione per nascondere materie come "Servizio mensa", ripiego
-  automatico se Madisoft cambia la richiesta per intervalli, diagnostica
+- 🔜 Un **ripiego automatico** se Madisoft cambia la richiesta per intervalli, una **diagnostica
+  scaricabile** per le segnalazioni (con i dati personali oscurati) e gli **eventi con una data**
+  nel calendario
 - 🪪 **Accesso con SPID/CIE** tramite il cookie del browser
 - 🕒 **Colloqui, pagelle, questionari, note** in sola lettura: servono scuole e dati veri con cui
   provarli. **Cerco tester**, soprattutto per medie e superiori (voti numerici)
