@@ -404,3 +404,41 @@ async def test_homework_days_option_reaches_the_coordinator(hass: HomeAssistant,
     assert all(c.homework_days == 60 for c in entry.runtime_data.coordinators.values())
     # 60 giorni = 4 richieste per figlio (16 + 16 + 16 + 12), 8 in tutto
     assert mock_api.get_homework_range.await_count == 8
+
+
+async def test_hidden_subjects_are_left_out_of_lessons(hass: HomeAssistant, mock_api):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=ENTRY_DATA,
+        options={"hidden_subjects": ["inglese", "Storia"]},
+        unique_id="genitore@example.com",
+        version=2,
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    today = hass.states.get(_entity_id(hass, "sensor", "101_lessons_today"))
+    subjects = [lesson["materia"] for lesson in today.attributes["elenco"]]
+    assert subjects == ["MATEMATICA", "ITALIANO"]
+    recent = hass.states.get(_entity_id(hass, "sensor", "101_lessons_recent"))
+    assert "STORIA" not in [lesson["materia"] for lesson in recent.attributes["elenco"]]
+
+
+async def test_options_hidden_subjects_default_empty_and_suggests_seen(
+    hass: HomeAssistant, mock_api
+):
+    entry = MockConfigEntry(
+        domain=DOMAIN, data=ENTRY_DATA, unique_id="genitore@example.com", version=2
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "hidden_subjects" not in entry.options  # di default non si nasconde nulla
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    schema = result["data_schema"].schema
+    key = next(k for k in schema if k == "hidden_subjects")
+    assert key.default() == []
+    # le materie davvero viste nelle lezioni, da cui scegliere
+    assert {"INGLESE", "ITALIANO", "MATEMATICA", "STORIA"} <= set(schema[key].config["options"])

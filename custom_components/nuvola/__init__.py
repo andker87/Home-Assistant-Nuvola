@@ -10,6 +10,7 @@ from homeassistant.helpers import config_validation as cv
 from .api import NuvolaApi, NuvolaApiError, NuvolaAuthError, NuvolaInvalidCredentials
 from .const import (
     CONF_BOARD_DOCUMENTS,
+    CONF_HIDDEN_SUBJECTS,
     CONF_HOMEWORK_DAYS,
     CONF_PASSWORD,
     CONF_STUDENT_ID,
@@ -103,8 +104,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinators: dict[int, NuvolaCoordinator] = {}
     try:
         homework_days = int(entry.options.get(CONF_HOMEWORK_DAYS, DEFAULT_HOMEWORK_DAYS))
+        hidden = list(entry.options.get(CONF_HIDDEN_SUBJECTS, []))
         for student_id in student_ids:
-            coordinator = NuvolaCoordinator(hass, api, student_id, homework_days, tracker)
+            coordinator = NuvolaCoordinator(hass, api, student_id, homework_days, tracker, hidden)
             await coordinator.async_config_entry_first_refresh()
             coordinators[student_id] = coordinator
     except Exception:

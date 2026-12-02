@@ -41,11 +41,12 @@
     "step": {
       "init": {
         "title": "Studenti Nuvola",
-        "description": "Modifica gli studenti collegati (al massimo 5), quanti documenti recenti mostrare nell'elenco delle bacheche (da 10 a 200) e fino a quanti giorni avanti cercare i compiti (da 14 a 90).",
+        "description": "Modifica gli studenti collegati (al massimo 5), quanti documenti recenti mostrare nell'elenco delle bacheche (da 10 a 200) fino a quanti giorni avanti cercare i compiti (da 14 a 90) e quali materie non mostrare nelle lezioni (per esempio Servizio mensa; ogni scuola le chiama a modo suo, e di solito non serve nasconderne).",
         "data": {
           "student_ids": "Studenti",
           "board_documents": "Documenti di bacheca da mostrare",
-          "homework_days": "Giorni di compiti da cercare in avanti"
+          "homework_days": "Giorni di compiti da cercare in avanti",
+          "hidden_subjects": "Materie da non mostrare nelle lezioni (facoltativo)"
         }
       }
     }

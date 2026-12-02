@@ -23,6 +23,7 @@ Legenda: ✅ fatto · 🔜 prossima · 🕒 più avanti · 🧪 serve un tester 
 | Voti | Ultimo voto, ultimi 10, **per materia** (anche giudizi della primaria), media dove numerica |
 | Assenze | Elenco con tipo, data e stato; non giustificate e ancora giustificabili |
 | Eventi e circolari | Non letti, provenienza, adesioni da dare |
+| Lezioni | Opzione per **nascondere materie non didattiche** (es. "Servizio mensa"), scelte tra quelle viste nelle lezioni; di default non si nasconde nulla |
 | Novità | **Eventi** di Home Assistant per nuovo voto, compito, evento e documento in bacheca, senza raffiche dopo un riavvio; sensore **Compiti assegnati oggi** |
 | Bacheche | Documenti non letti e adesioni in scadenza, dispositivo **Famiglia**, scoperta automatica |
 | Pagamenti | Da pagare, scaduti, esenti, conteggio per stato |
@@ -32,10 +33,6 @@ Legenda: ✅ fatto · 🔜 prossima · 🕒 più avanti · 🧪 serve un tester 
 ---
 
 ## 🔜 Prossime
-
-### 🙈 Nascondere materie non didattiche
-Un'opzione per escludere dalle lezioni voci come "Servizio mensa", scelta dall'utente perché ogni
-scuola le chiama a modo suo.
 
 ### 🗓 Eventi con una data nel calendario
 Uscite e attività (non le circolari) accanto ai compiti nel calendario di Home Assistant. Serve

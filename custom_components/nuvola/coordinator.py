@@ -346,10 +346,12 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         student_id: int,
         homework_days: int = DEFAULT_HOMEWORK_DAYS,
         tracker: NewsTracker | None = None,
+        hidden_subjects: list[str] | None = None,
     ) -> None:
         self.api = api
         self.student_id = student_id
         self.homework_days = homework_days
+        self.hidden_subjects = {_normalise_name(name) for name in hidden_subjects or []} - {""}
         self.tracker = tracker
 
         super().__init__(
@@ -451,7 +453,11 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             except NuvolaApiError as err:
                 _LOGGER.debug("Argomenti non disponibili: %s", err)
             else:
-                lessons = lesson_entries(blocks)
+                lessons = [
+                    entry
+                    for entry in lesson_entries(blocks)
+                    if _normalise_name(entry["materia"]) not in self.hidden_subjects
+                ]
                 # Giorni dal più recente, ore in ordine.
                 lessons.sort(key=lambda entry: entry["ora"] or 0)
                 lessons.sort(key=lambda entry: entry["data"], reverse=True)
