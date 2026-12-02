@@ -64,3 +64,11 @@ confrontare stati. Esempio in [`examples/automazioni`](../examples/automazioni).
   materia, valutazione e tipo: se il docente corregge la descrizione non è un voto nuovo.
 - I compiti nuovi si riconoscono da data di consegna, materia e data di assegnazione: se il docente
   corregge solo il testo non è una novità.
+
+## Nascondere materie non didattiche
+
+Alcune scuole inseriscono nelle lezioni voci che non sono materie, come "Servizio mensa". Ogni
+scuola le chiama a modo suo, quindi **di default non si nasconde nulla**. In **Configura**, alla
+voce *Materie da non mostrare nelle lezioni*, scegli tra le materie che compaiono davvero nelle
+lezioni dei tuoi figli, oppure scrivi un nome a mano. Il confronto ignora maiuscole, accenti e
+spazi. Vale per **Lezioni di oggi** e **Lezioni recenti**; compiti e voti non cambiano.

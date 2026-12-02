@@ -15,6 +15,7 @@ from .api import (
 )
 from .const import (
     CONF_BOARD_DOCUMENTS,
+    CONF_HIDDEN_SUBJECTS,
     CONF_HOMEWORK_DAYS,
     CONF_PASSWORD,
     CONF_STUDENT_IDS,
@@ -195,6 +196,23 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
         # config_entry è fornito da Home Assistant: assegnarlo qui dà errore.
         self._students: list[dict[str, Any]] = []
 
+    def _subject_options(self, hidden: list[str]) -> list[str]:
+        """Le materie che compaiono nelle lezioni, più quelle già nascoste.
+
+        Ogni scuola chiama a modo suo le voci non didattiche: si sceglie tra quelle viste
+        davvero, e si può scrivere un nome a mano.
+        """
+        names: dict[str, str] = {}
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        if runtime is not None:
+            for coordinator in runtime.coordinators.values():
+                for lesson in (coordinator.data or {}).get("lessons", []):
+                    if lesson.get("materia"):
+                        names.setdefault(str(lesson["materia"]).casefold(), lesson["materia"])
+        for name in hidden:
+            names.setdefault(name.casefold(), name)
+        return sorted(names.values(), key=str.casefold)
+
     async def async_step_init(self, user_input=None):
         errors: dict[str, str] = {}
         api = NuvolaApi(
@@ -240,8 +258,14 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
                     ),
                     MAX_HOMEWORK_DAYS,
                 )
+                hidden = [
+                    str(name).strip()
+                    for name in user_input.get(CONF_HIDDEN_SUBJECTS, [])
+                    if str(name).strip()
+                ]
                 new_options = {
                     **self.config_entry.options,
+                    CONF_HIDDEN_SUBJECTS: hidden,
                     CONF_BOARD_DOCUMENTS: documents,
                     CONF_HOMEWORK_DAYS: days,
                 }
@@ -268,6 +292,8 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
             for student in self._students
         ]
         current = [str(x) for x in self.config_entry.data.get(CONF_STUDENT_IDS, [])]
+        hidden = list(self.config_entry.options.get(CONF_HIDDEN_SUBJECTS, []))
+        subject_options = self._subject_options(hidden)
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
@@ -290,6 +316,14 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
                             max=MAX_BOARD_DOCUMENTS,
                             step=1,
                             mode=selector.NumberSelectorMode.BOX,
+                        )
+                    ),
+                    vol.Optional(CONF_HIDDEN_SUBJECTS, default=hidden): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=subject_options,
+                            multiple=True,
+                            custom_value=True,
+                            mode=selector.SelectSelectorMode.DROPDOWN,
                         )
                     ),
                     vol.Optional(

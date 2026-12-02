@@ -13,6 +13,7 @@ CONF_STUDENT_NAME = "student_name"  # legacy key for migration
 MAX_STUDENTS = 5
 UPDATE_INTERVAL_MINUTES = 10
 REQUEST_TIMEOUT = 30
+CONF_HIDDEN_SUBJECTS = "hidden_subjects"  # materie da non mostrare nelle lezioni
 CONF_HOMEWORK_DAYS = "homework_days"
 DEFAULT_HOMEWORK_DAYS = 30
 MIN_HOMEWORK_DAYS = 14
