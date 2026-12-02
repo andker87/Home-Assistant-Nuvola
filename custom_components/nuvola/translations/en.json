@@ -1,0 +1,60 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Nuvola Madisoft",
+        "description": "Enter the credentials you use to sign in to Nuvola.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "students": {
+        "title": "Select students",
+        "description": "You can select from 1 to 5 students. If the account has more than 5, choose the ones to add to Home Assistant.",
+        "data": {
+          "student_ids": "Students"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nuvola password needs updating",
+        "description": "Nuvola rejected the saved password for **{username}**: it has probably expired or been changed. If Nuvola asks you to, change it on the website first, then enter the new password here.",
+        "data": {
+          "password": "New password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid username or password.",
+      "cannot_connect": "Unable to connect to Nuvola.",
+      "no_students": "No students are linked to this account.",
+      "too_many_students": "You can select from 1 to 5 students.",
+      "unknown": "Unexpected error.",
+      "login_failed": "Sign-in not completed: {detail}"
+    },
+    "abort": {
+      "already_configured": "This Nuvola account is already configured.",
+      "reauth_successful": "Password updated: the integration restarts with the new credentials."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nuvola students",
+        "description": "Change the linked students (up to 5), how many recent documents to list for the notice boards (10 to 200), how many days ahead to look for homework (14 to 90) and which subjects to hide from lessons (for example Servizio mensa; each school names them its own way, and you usually don't need to hide any).",
+        "data": {
+          "student_ids": "Students",
+          "board_documents": "Notice board documents to show",
+          "homework_days": "Days of homework to look ahead",
+          "hidden_subjects": "Subjects to hide from lessons (optional)"
+        }
+      }
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Refresh Nuvola",
+      "description": "Forces an immediate refresh of the Nuvola data."
+    }
+  }
+}

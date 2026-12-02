@@ -27,6 +27,7 @@ Legenda: ✅ fatto · 🔜 prossima · 🕒 più avanti · 🧪 serve un tester 
 | Novità | **Eventi** di Home Assistant per nuovo voto, compito, evento e documento in bacheca, senza raffiche dopo un riavvio; sensore **Compiti assegnati oggi** |
 | Bacheche | Documenti non letti e adesioni in scadenza, dispositivo **Famiglia**, scoperta automatica |
 | Pagamenti | Da pagare, scaduti, esenti, conteggio per stato |
+| Lingue | Interfaccia di configurazione in italiano e in inglese (i nomi delle entità restano in italiano) |
 | Accesso | Login da app con rinnovo, login web come ripiego, password scaduta gestita da Home Assistant |
 | Qualità | CI (hassfest, HACS, ruff), test su dati simulati, esempi di card verificati |
 
@@ -44,10 +45,6 @@ automaticamente alla richiesta per giorno singolo: più lenta, ma funzionante.
 
 ### 🩺 Diagnostica scaricabile
 Un file per le segnalazioni di errore con **tutti i dati personali oscurati**.
-
-### 🌍 Traduzione in inglese
-L'integrazione è in italiano perché Nuvola è usato nelle scuole italiane. Un'eventuale traduzione
-arriverà quando ci sarà una richiesta.
 
 ---
 
