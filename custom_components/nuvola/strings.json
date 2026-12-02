@@ -19,7 +19,7 @@
       },
       "spid": {
         "title": "Accesso con SPID o CIE",
-        "description": "1. Nel browser del computer entra in Nuvola con SPID o CIE, come sempre.\n2. Premi F12 e apri **Applicazione** (Chrome, Edge) o **Archiviazione** (Firefox) → **Cookie** → `https://nuvola.madisoft.it`.\n3. Copia il **valore** del cookie `nuvola` e incollalo qui.\n\nIl cookie vale come una password: non condividerlo. Home Assistant lo usa una volta sola e non lo salva.",
+        "description": "1. Nel browser del computer entra in Nuvola con SPID o CIE, come sempre.\n2. Premi F12 e apri **Applicazione** (Chrome, Edge) o **Archiviazione** (Firefox) → **Cookie** → `{site}`.\n3. Copia il **valore** del cookie `nuvola` e incollalo qui.\n\nIl cookie vale come una password: non condividerlo. Home Assistant lo usa una volta sola e non lo salva.",
         "data": {
           "cookie": "Valore del cookie nuvola"
         }

@@ -19,7 +19,7 @@
       },
       "spid": {
         "title": "Sign in with SPID or CIE",
-        "description": "1. In your computer's browser, sign in to Nuvola with SPID or CIE as usual.\n2. Press F12 and open **Application** (Chrome, Edge) or **Storage** (Firefox) → **Cookies** → `https://nuvola.madisoft.it`.\n3. Copy the **value** of the `nuvola` cookie and paste it here.\n\nThe cookie works like a password: don't share it. Home Assistant uses it once and does not store it.",
+        "description": "1. In your computer's browser, sign in to Nuvola with SPID or CIE as usual.\n2. Press F12 and open **Application** (Chrome, Edge) or **Storage** (Firefox) → **Cookies** → `{site}`.\n3. Copy the **value** of the `nuvola` cookie and paste it here.\n\nThe cookie works like a password: don't share it. Home Assistant uses it once and does not store it.",
         "data": {
           "cookie": "Value of the nuvola cookie"
         }

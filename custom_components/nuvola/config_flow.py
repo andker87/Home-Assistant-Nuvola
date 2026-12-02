@@ -15,6 +15,7 @@ from .api import (
 )
 from .const import (
     AUTH_SPID,
+    BASE_URL,
     CONF_AUTH,
     CONF_BOARD_DOCUMENTS,
     CONF_COOKIE,
@@ -79,7 +80,7 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_spid(self, user_input=None):
         """Accesso SPID/CIE: si incolla il cookie `nuvola` preso dal browser."""
         errors: dict[str, str] = {}
-        placeholders: dict[str, str] = {"detail": ""}
+        placeholders: dict[str, str] = {"detail": "", "site": BASE_URL}
         if user_input:
             api = NuvolaApi(self.hass, None, None)
             try:
