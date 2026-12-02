@@ -29,7 +29,7 @@ Legenda: ✅ fatto · 🔜 prossima · 🕒 più avanti · 🧪 serve un tester 
 | Pagamenti | Da pagare, scaduti, esenti, conteggio per stato |
 | Lingue | Interfaccia di configurazione in italiano e in inglese (i nomi delle entità restano in italiano) |
 | Accesso | Login da app con rinnovo, login web come ripiego, password scaduta gestita da Home Assistant |
-| Qualità | CI (hassfest, HACS, ruff), test su dati simulati, esempi di card verificati |
+| Qualità | CI (hassfest, validazione Marketplace/HACS, ruff), test su dati simulati, esempi di card verificati |
 
 ---
 

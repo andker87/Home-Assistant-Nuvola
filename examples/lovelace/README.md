@@ -19,7 +19,7 @@ Il dispositivo **Nuvola - Famiglia** (bacheche) ha entità del tipo
 ## Le card
 
 Le immagini usano dati inventati. Le card **standard** funzionano su qualsiasi Home Assistant; per
-quelle **Mushroom** installa prima [Mushroom](https://github.com/piitaya/lovelace-mushroom) da HACS.
+quelle **Mushroom** installa prima [Mushroom](https://github.com/piitaya/lovelace-mushroom) dal Marketplace (ex HACS).
 
 ### Standard
 
