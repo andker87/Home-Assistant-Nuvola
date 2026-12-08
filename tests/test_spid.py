@@ -227,3 +227,8 @@ async def test_spid_reauth_refuses_other_account(hass, mock_api, _today):
 
     assert result["errors"] == {"base": "wrong_account"}
     assert entry.data["refresh_token"] == "rt-salvato"
+
+
+async def test_cookie_is_hidden_while_typing(hass: HomeAssistant, mock_api, no_setup):
+    result = await _spid_flow(hass)
+    assert result["data_schema"].schema["cookie"].config["type"] == "password"
