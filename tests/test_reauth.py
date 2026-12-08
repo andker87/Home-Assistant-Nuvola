@@ -111,3 +111,9 @@ async def test_reauth_errors_keep_old_password(hass: HomeAssistant, mock_api, er
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": expected}
     assert entry.data["password"] == "segreta"
+
+
+async def test_new_password_is_hidden_while_typing(hass: HomeAssistant, mock_api):
+    entry = await _setup(hass)
+    result = await entry.start_reauth_flow(hass)
+    assert result["data_schema"].schema["password"].config["type"] == "password"

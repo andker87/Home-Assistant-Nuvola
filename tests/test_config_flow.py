@@ -214,3 +214,9 @@ async def test_options_save_hidden_subjects(hass: HomeAssistant, mock_api):
         {CONF_STUDENT_IDS: ["101"], "hidden_subjects": ["  Servizio mensa ", ""]},
     )
     assert entry.options["hidden_subjects"] == ["Servizio mensa"]
+
+
+async def test_password_is_hidden_while_typing(hass: HomeAssistant, mock_api):
+    result = await _start(hass)
+    field = result["data_schema"].schema["password"]
+    assert field.config["type"] == "password"
