@@ -30,6 +30,11 @@ from .const import (
     MIN_HOMEWORK_DAYS,
 )
 
+# Password e cookie non si vedono mentre si scrivono.
+SECRET_FIELD = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+)
+
 
 class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 2
@@ -83,7 +88,7 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 vol.Required(CONF_USERNAME): str,
-                vol.Required(CONF_PASSWORD): vol.All(str, vol.Length(min=1)),
+                vol.Required(CONF_PASSWORD): SECRET_FIELD,
             }
         )
         return self.async_show_form(
@@ -159,7 +164,7 @@ class NuvolaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): vol.All(str, vol.Length(min=1))}),
+            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): SECRET_FIELD}),
             errors=errors,
             description_placeholders=placeholders,
         )
