@@ -1,6 +1,9 @@
 # Una notifica quando compare un nuovo voto, un nuovo compito o un nuovo evento.
 # Sostituisci NOME con il nome del figlio come appare nell'entità (es. marco_rossi).
 alias: Novità da Nuvola
+# "queued": se arrivano più novità insieme, le notifiche partono una dopo l\'altra.
+mode: queued
+max: 25
 triggers:
   - trigger: state
     entity_id: event.nuvola_NOME_novita
