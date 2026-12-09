@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date
 from typing import Any
 
 from homeassistant.components.event import EventEntity
 from homeassistant.core import callback
+from homeassistant.util import dt as dt_util
 
 from .entity import NuvolaEntity, NuvolaFamilyEntity
 
@@ -18,6 +20,8 @@ STUDENT_EVENT_TYPES = [
     "nuovo_documento_scrutinio",
 ]
 FAMILY_EVENT_TYPES = ["nuovo_documento"]
+# Quante volte al massimo si cede il turno aspettando che l'orologio cambi di millisecondo.
+MAX_YIELDS = 2000
 
 
 def _vote_text(vote: dict[str, Any]) -> str:
@@ -41,6 +45,7 @@ def _event_text(item: dict[str, Any]) -> str:
     return str(item.get("nome") or item.get("titolo") or "Nuovo evento")
 
 
+
 def _note_text(note: dict[str, Any]) -> str:
     """Es. "Nota disciplinare di Storia"."""
     kind = note.get("tipologia") or "Nota"
@@ -50,16 +55,38 @@ def _note_text(note: dict[str, Any]) -> str:
 def _report_document_text(doc: dict[str, Any]) -> str:
     return str(doc.get("titolo") or "Nuovo documento di scrutinio")
 
+def _ms() -> int:
+    return int(dt_util.utcnow().timestamp() * 1000)
+
+
 
 class _NewsMixin:
     """Spara un evento per ogni novità, una sola volta per ogni aggiornamento riuscito."""
 
     _last_update: Any = None
+    _last_news_ms: int | None = None
 
     def _fire_news(self, items: list[tuple[str, dict[str, Any]]]) -> None:
+        self.hass.async_create_task(self._publish_news(items))  # type: ignore[attr-defined]
+
+    async def _publish_news(self, items: list[tuple[str, dict[str, Any]]]) -> None:
+        """Pubblica le novità una alla volta.
+
+        Home Assistant tiene solo l'ultimo evento, quindi lo stato si scrive dopo ognuna. Lo
+        stato è l'orario dell'evento, al millisecondo: tra una novità e l'altra si lascia
+        passare un istante, così ogni novità ha uno stato diverso e un'automazione che guarda
+        solo lo stato le vede tutte.
+        """
         for event_type, attributes in items:
+            # L'ultimo millisecondo pubblicato è dell'entità, non del singolo giro: così anche
+            # due aggiornamenti ravvicinati non pubblicano lo stesso orario.
+            for _ in range(MAX_YIELDS):
+                if self._last_news_ms is None or _ms() != self._last_news_ms:
+                    break
+                await asyncio.sleep(0)
             self._trigger_event(event_type, attributes)  # type: ignore[attr-defined]
-        self.async_write_ha_state()  # type: ignore[attr-defined]
+            self.async_write_ha_state()  # type: ignore[attr-defined]
+            self._last_news_ms = _ms()
 
 
 class NuvolaNewsEvent(_NewsMixin, NuvolaEntity, EventEntity):

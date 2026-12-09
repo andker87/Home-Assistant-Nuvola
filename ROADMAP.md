@@ -36,6 +36,13 @@ Legenda: ✅ fatto · 🔜 prossima · 🕒 più avanti · 🧪 serve un tester 
 
 ## 🔜 Prossime
 
+### 🎒 Cambio di anno scolastico
+L'integrazione mostra solo l'**anno in corso**: è una bacheca, non un archivio, e per gli anni
+passati c'è l'app di Nuvola. A settembre i sensori ripartono da zero, e va detto nella
+documentazione. Da verificare a settembre: se Nuvola assegna a ogni figlio un **id nuovo** per il
+nuovo anno, l'integrazione deve ritrovarlo per nome e cognome e aggiornarsi da sola, invece di
+fermarsi. 🧪
+
 ### 🗓 Eventi con una data nel calendario
 Uscite e attività (non le circolari) accanto ai compiti nel calendario di Home Assistant. Serve
 prima sapere quali tipi di evento esistono oltre a "Circolare".
