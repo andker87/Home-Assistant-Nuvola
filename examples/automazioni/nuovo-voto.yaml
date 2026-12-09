@@ -12,5 +12,7 @@ actions:
     data:
       title: >-
         {{ {'nuovo_voto': '📝 Nuovo voto', 'nuovo_compito': '📚 Nuovo compito',
-            'nuovo_evento': '📅 Nuovo evento'}[trigger.to_state.attributes.event_type] }}
+            'nuovo_evento': '📅 Nuovo evento', 'nuova_nota': '🗒 Nuova nota',
+            'nuovo_documento_scrutinio': '🎓 Nuovo documento di scrutinio'}
+           .get(trigger.to_state.attributes.event_type, '🔔 Novità da Nuvola') }}
       message: "{{ trigger.to_state.attributes.testo }}"

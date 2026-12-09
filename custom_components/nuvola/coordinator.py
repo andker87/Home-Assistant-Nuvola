@@ -306,6 +306,43 @@ def document_entry(item: dict[str, Any], board_name: Any, board_id: int) -> dict
     }
 
 
+def note_entry(item: dict[str, Any]) -> dict[str, Any]:
+    """Nota di un docente: disciplinare, di merito o altro, come la chiama la scuola."""
+    return {
+        "id": item.get("id"),
+        "data": _iso(item.get("data")),
+        "tipologia": _text(item.get("tipologia")),
+        "materia": _text(item.get("materia")),
+        "docente": _text(item.get("docente")),
+        "descrizione": _text(item.get("descrizione")),
+        "letta": item.get("letta"),
+    }
+
+
+def report_document_entries(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Documenti di scrutinio in un elenco unico, nell'ordine di Nuvola; `gruppo` dice dove sono."""
+    return [
+        {
+            "id": doc.get("id"),
+            "titolo": _text(doc.get("nome")),
+            "gruppo": _text(group.get("nome")),
+            "tipo": doc.get("tipo"),
+            "spiegazione": _text(doc.get("spiegazione")),
+        }
+        for group in groups
+        for doc in group.get("documenti") or []
+        if isinstance(doc, dict)
+    ]
+
+
+def _note_key(note: dict[str, Any]) -> str:
+    return str(note.get("id") or f"{note['data']}|{note['materia']}|{note['docente']}")
+
+
+def _report_document_key(doc: dict[str, Any]) -> str:
+    return str(doc.get("id") or f"{doc['gruppo']}|{doc['titolo']}")
+
+
 def _vote_key(vote: dict[str, Any]) -> str:
     """Impronta di un voto: Nuvola non dà un identificativo.
 
@@ -367,9 +404,17 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         homework: list[dict[str, Any]],
         events: list[dict[str, Any]],
         today: date,
+        notes: list[dict[str, Any]] | None = None,
+        report_documents: list[dict[str, Any]] | None = None,
     ) -> dict[str, list[dict[str, Any]]]:
-        """Voti, compiti ed eventi comparsi dall'ultimo aggiornamento."""
-        news: dict[str, list[dict[str, Any]]] = {"votes": [], "homework": [], "events": []}
+        """Voti, compiti, eventi, note e documenti di scrutinio comparsi dall'ultimo giro."""
+        news: dict[str, list[dict[str, Any]]] = {
+            "votes": [],
+            "homework": [],
+            "events": [],
+            "notes": [],
+            "report_documents": [],
+        }
         tracker = self.tracker
         if tracker is None:
             return news
@@ -390,6 +435,22 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         news["events"] = [
             events[i] for i in tracker.new(scope, "events", [_event_key(e) for e in events])
         ]
+        # Tipi nuovi per chi aggiorna: il primo confronto fa solo da riferimento, niente raffica.
+        notes = notes or []
+        news["notes"] = [
+            notes[i] for i in tracker.new(scope, "notes", [_note_key(n) for n in notes])
+        ]
+        # Se Nuvola non ha risposto (None) non si confronta: un elenco vuoto per errore come
+        # primo riferimento farebbe sembrare nuovi tutti i documenti quando ricompaiono.
+        if report_documents is not None:
+            news["report_documents"] = [
+                report_documents[i]
+                for i in tracker.new(
+                    scope,
+                    "report_documents",
+                    [_report_document_key(d) for d in report_documents],
+                )
+            ]
         return news
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -412,6 +473,16 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             absences = await self.api.get_absences(self.student_id)
             notes = await self.api.get_notes(self.student_id)
             notifications = await self.api.get_notification_count(self.student_id)
+
+            # Non tutte le scuole pubblicano i documenti di scrutinio: se Nuvola non risponde
+            # restano quelli dell'aggiornamento precedente, senza segnalare novità.
+            report_documents: list[dict[str, Any]] | None = None
+            try:
+                report_documents = report_document_entries(
+                    await self.api.get_report_documents(self.student_id)
+                )
+            except NuvolaApiError as err:
+                _LOGGER.debug("Documenti di scrutinio non disponibili: %s", err)
 
             subjects: list[dict[str, Any]] = []
             if current_period and current_period.get("id") is not None:
@@ -530,7 +601,18 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             unjustified_count = len(unjustified)
             recent_votes = [vote_entry(vote) for vote in visible_votes[:10]]
 
-            news = self._detect_news(visible_votes, homework, events, today)
+            # Dalla più recente; a parità di data vale l'ordine di Nuvola (il sort è stabile).
+            note_list = sorted(
+                (note_entry(item) for item in notes),
+                key=lambda item: item["data"] or "",
+                reverse=True,
+            )
+
+            news = self._detect_news(
+                visible_votes, homework, events, today, note_list, report_documents
+            )
+            if report_documents is None:
+                report_documents = (self.data or {}).get("report_documents", [])
             if self.tracker is not None:
                 await self.tracker.async_save()
 
@@ -548,6 +630,8 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "to_justify": to_justify,
                 "recent_votes": recent_votes,
                 "notes": notes,
+                "note_list": note_list,
+                "report_documents": report_documents,
                 "notifications": notifications,
                 "homework": homework,
                 "lessons": lessons,

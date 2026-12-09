@@ -830,6 +830,19 @@ class NuvolaApi:
             )
         )
 
+    async def get_report_documents(self, student_id: int) -> list[dict[str, Any]]:
+        """Documenti di scrutinio (pagelle, certificazioni...), a gruppi.
+
+        Ogni gruppo ha `nome` e `documenti`; ogni documento `id`, `nome`, `tipo` e `spiegazione`.
+        """
+        return self.values(
+            await self._request(
+                "GET",
+                f"/alunno/{student_id}/scrutinio/documenti",
+                params={"contextAlunno": student_id},
+            )
+        )
+
     async def get_notification_count(self, student_id: int) -> int:
         payload = await self._request(
             "GET",

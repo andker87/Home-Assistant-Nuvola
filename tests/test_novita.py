@@ -14,7 +14,15 @@ from custom_components.nuvola.api import NuvolaApiError
 from custom_components.nuvola.const import DOMAIN
 from custom_components.nuvola.novita import NewsTracker
 
-from .conftest import ENTRY_DATA, TODAY, _vote, homework_range, votes_for
+from .conftest import (
+    ENTRY_DATA,
+    TODAY,
+    _note,
+    _vote,
+    homework_range,
+    report_documents_for,
+    votes_for,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -127,7 +135,13 @@ async def test_no_events_on_first_setup(hass: HomeAssistant, mock_api):
     assert state.state == "unknown"
     # gli identificativi che usano gli esempi di automazione
     assert state.entity_id == "event.nuvola_marco_rossi_novita"
-    assert state.attributes["event_types"] == ["nuovo_voto", "nuovo_compito", "nuovo_evento"]
+    assert state.attributes["event_types"] == [
+        "nuovo_voto",
+        "nuovo_compito",
+        "nuovo_evento",
+        "nuova_nota",
+        "nuovo_documento_scrutinio",
+    ]
     family = hass.states.get(_entity(hass, "event", f"{_first_entry_id(hass)}_family_news"))
     assert family.state == "unknown"
     assert family.entity_id == "event.nuvola_famiglia_novita_bacheche"
@@ -275,4 +289,73 @@ async def test_corrected_vote_description_is_not_news(hass: HomeAssistant, freez
         ]
     )
     await _refresh(hass, entry, freezer)
+    assert hass.states.get(entity_id).state == "unknown"
+
+
+async def test_new_note_fires_event(hass: HomeAssistant, freezer, mock_api):
+    entry = await _setup(hass)
+    entity_id = _entity(hass, "event", "101_news")
+
+    mock_api.get_notes = AsyncMock(
+        return_value=[
+            _note(7, "2026-12-01", "Nota disciplinare", "Storia", "Verdi", "Disturba la lezione")
+        ]
+    )
+    await _refresh(hass, entry, freezer)
+
+    state = hass.states.get(entity_id)
+    assert state.attributes["event_type"] == "nuova_nota"
+    assert state.attributes["testo"] == "Nota disciplinare di Storia"
+    assert state.attributes["descrizione"] == "Disturba la lezione"
+    assert state.attributes["data"] == "2026-12-01"
+
+    notes = hass.states.get(_entity(hass, "sensor", "101_notes_count"))
+    assert notes.state == "1"
+    assert notes.attributes["elenco"][0]["docente"] == "Verdi"
+
+
+async def test_new_report_document_fires_event(hass: HomeAssistant, freezer, mock_api):
+    entry = await _setup(hass)
+    entity_id = _entity(hass, "event", "101_news")
+
+    sensor = hass.states.get(_entity(hass, "sensor", "101_report_documents"))
+    assert sensor.state == "1"
+    assert sensor.attributes["elenco"][0]["titolo"] == "Pagella"
+    assert sensor.attributes["elenco"][0]["gruppo"] == "1° QUADRIMESTRE"
+
+    def with_new(student_id):
+        groups = report_documents_for(student_id)
+        if groups:
+            groups[0]["documenti"].append({"id": 1600, "nome": "Certificazione competenze"})
+        return groups
+
+    mock_api.get_report_documents = AsyncMock(side_effect=with_new)
+    await _refresh(hass, entry, freezer)
+
+    state = hass.states.get(entity_id)
+    assert state.attributes["event_type"] == "nuovo_documento_scrutinio"
+    assert state.attributes["testo"] == "Certificazione competenze"
+    assert hass.states.get(_entity(hass, "sensor", "101_report_documents")).state == "2"
+
+
+async def test_report_documents_error_keeps_list_and_does_not_flood(
+    hass: HomeAssistant, freezer, mock_api
+):
+    # al primo avvio Nuvola non risponde: nessun riferimento vuoto
+    mock_api.get_report_documents = AsyncMock(side_effect=NuvolaApiError("giù"))
+    entry = await _setup(hass)
+    entity_id = _entity(hass, "event", "101_news")
+    sensor_id = _entity(hass, "sensor", "101_report_documents")
+    assert hass.states.get(sensor_id).state == "0"
+
+    # quando risponde, i documenti che c'erano già non sono novità
+    mock_api.get_report_documents = AsyncMock(side_effect=report_documents_for)
+    await _refresh(hass, entry, freezer)
+    assert hass.states.get(entity_id).state == "unknown"
+    assert hass.states.get(sensor_id).state == "1"
+
+    # un errore passeggero lascia l'elenco di prima
+    mock_api.get_report_documents = AsyncMock(side_effect=NuvolaApiError("giù"))
+    await _refresh(hass, entry, freezer)
+    assert hass.states.get(sensor_id).state == "1"
     assert hass.states.get(entity_id).state == "unknown"

@@ -319,6 +319,38 @@ def votes_for(student_id: int) -> list[dict[str, Any]]:
     ]
 
 
+def report_documents_for(student_id: int) -> list[dict[str, Any]]:
+    """Documenti di scrutinio nella forma reale di /scrutinio/documenti: Marco ne ha uno."""
+    if student_id != 101:
+        return []
+    return [
+        {
+            "nome": "1° QUADRIMESTRE",
+            "documenti": [
+                {
+                    "id": 1555,
+                    "nome": "Pagella",
+                    "tipo": "documento-custom",
+                    "spiegazione": "Documento di valutazione",
+                }
+            ],
+        }
+    ]
+
+
+def _note(ident, day, tipologia, materia, docente, testo):
+    """Nota nella forma reale di /alunno/{id}/note."""
+    return {
+        "id": ident,
+        "data": f"{day}T00:00:00+01:00",
+        "tipologia": tipologia,
+        "materia": materia,
+        "docente": docente,
+        "descrizione": testo,
+        "letta": False,
+    }
+
+
 def make_api_mock() -> MagicMock:
     """Un NuvolaApi finto con risposte realistiche per entrambi gli studenti."""
     api = MagicMock()
@@ -342,6 +374,7 @@ def make_api_mock() -> MagicMock:
         ]
     )
     api.get_notes = AsyncMock(return_value=[])
+    api.get_report_documents = AsyncMock(side_effect=report_documents_for)
     api.get_notification_count = AsyncMock(return_value=3)
     api.get_homework_range = AsyncMock(side_effect=homework_range)
     api.get_lessons_range = AsyncMock(side_effect=lessons_range)
