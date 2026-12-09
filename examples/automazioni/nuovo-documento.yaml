@@ -1,5 +1,8 @@
 # Una notifica quando in bacheca compare un nuovo documento.
 alias: Nuovo documento in bacheca
+# "queued": se arrivano più novità insieme, le notifiche partono una dopo l\'altra.
+mode: queued
+max: 25
 triggers:
   - trigger: state
     entity_id: event.nuvola_famiglia_novita_bacheche
