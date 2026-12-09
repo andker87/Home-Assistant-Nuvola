@@ -270,26 +270,7 @@ async def test_new_document_fires_family_event(hass: HomeAssistant, freezer, moc
     assert state.attributes["event_type"] == "nuovo_documento"
 
 
-async def test_remove_entry_deletes_store(hass: HomeAssistant, mock_api, hass_storage):
-    entry = await _setup(hass)
-    key = f"{DOMAIN}.{entry.entry_id}.seen"
-    assert key in hass_storage
-    await hass.config_entries.async_remove(entry.entry_id)
-    await hass.async_block_till_done()
-    assert key not in hass_storage
-
-
-async def test_corrected_vote_description_is_not_news(hass: HomeAssistant, freezer, mock_api):
-    entry = await _setup(hass)
-    entity_id = _entity(hass, "event", "101_news")
-
-    mock_api.get_votes = AsyncMock(
-        side_effect=lambda sid: [
-            {**vote, "descrizione": "Testo corretto"} for vote in votes_for(sid)
-        ]
-    )
-    await _refresh(hass, entry, freezer)
-    assert hass.states.get(entity_id).state == "unknown"
+# --- note e documenti di scrutinio ------------------------------------------------
 
 
 async def test_new_note_fires_event(hass: HomeAssistant, freezer, mock_api):
@@ -358,4 +339,26 @@ async def test_report_documents_error_keeps_list_and_does_not_flood(
     mock_api.get_report_documents = AsyncMock(side_effect=NuvolaApiError("giù"))
     await _refresh(hass, entry, freezer)
     assert hass.states.get(sensor_id).state == "1"
+    assert hass.states.get(entity_id).state == "unknown"
+
+
+async def test_remove_entry_deletes_store(hass: HomeAssistant, mock_api, hass_storage):
+    entry = await _setup(hass)
+    key = f"{DOMAIN}.{entry.entry_id}.seen"
+    assert key in hass_storage
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert key not in hass_storage
+
+
+async def test_corrected_vote_description_is_not_news(hass: HomeAssistant, freezer, mock_api):
+    entry = await _setup(hass)
+    entity_id = _entity(hass, "event", "101_news")
+
+    mock_api.get_votes = AsyncMock(
+        side_effect=lambda sid: [
+            {**vote, "descrizione": "Testo corretto"} for vote in votes_for(sid)
+        ]
+    )
+    await _refresh(hass, entry, freezer)
     assert hass.states.get(entity_id).state == "unknown"
