@@ -69,8 +69,9 @@ Per **ogni figlio** (fino a 5 con un solo account) un dispositivo con:
 - 📣 **Eventi e circolari**, con i non letti e le **adesioni da dare**
 - 💶 **Pagamenti**: da fare, **scaduti**, esenti
 - 🗓 Un **calendario** dei compiti
-- 🔔 Un **evento "Novità"** che scatta quando compare un nuovo voto, compito o evento, pronto per le
-  notifiche: senza raffiche dopo un riavvio e senza avvisi doppi
+- 🔔 Un **evento "Novità"** che scatta quando compare un nuovo voto, compito, evento, nota o
+  documento di scrutinio, pronto per le notifiche: senza raffiche dopo un riavvio e senza avvisi
+  doppi
 
 E un dispositivo **Famiglia**, per ciò che è della scuola e non di un figlio:
 

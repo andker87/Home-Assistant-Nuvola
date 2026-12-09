@@ -323,6 +323,15 @@ SENSORS: tuple[NuvolaSensorDescription, ...] = (
         name="Note",
         icon="mdi:alert",
         value_fn=lambda d: len(d.get("notes", [])),
+        # Dalla più recente: data, tipologia, materia, docente, descrizione.
+        attrs_fn=lambda d: {"elenco": d.get("note_list", [])},
+    ),
+    NuvolaSensorDescription(
+        key="report_documents",
+        name="Documenti di scrutinio",
+        icon="mdi:file-certificate",
+        value_fn=lambda d: len(d.get("report_documents", [])),
+        attrs_fn=lambda d: {"elenco": d.get("report_documents", [])},
     ),
     NuvolaSensorDescription(
         key="notifications",

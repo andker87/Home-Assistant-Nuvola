@@ -1,4 +1,4 @@
-"""Entità evento: scattano quando compare una novità (voto, compito, evento, documento)."""
+"""Entità evento: scattano quando compare una novità (voto, compito, evento, nota, documento)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,13 @@ from homeassistant.util import dt as dt_util
 
 from .entity import NuvolaEntity, NuvolaFamilyEntity
 
-STUDENT_EVENT_TYPES = ["nuovo_voto", "nuovo_compito", "nuovo_evento"]
+STUDENT_EVENT_TYPES = [
+    "nuovo_voto",
+    "nuovo_compito",
+    "nuovo_evento",
+    "nuova_nota",
+    "nuovo_documento_scrutinio",
+]
 FAMILY_EVENT_TYPES = ["nuovo_documento"]
 # Quante volte al massimo si cede il turno aspettando che l'orologio cambi di millisecondo.
 MAX_YIELDS = 2000
@@ -37,6 +43,16 @@ def _homework_text(item: dict[str, Any]) -> str:
 
 def _event_text(item: dict[str, Any]) -> str:
     return str(item.get("nome") or item.get("titolo") or "Nuovo evento")
+
+
+def _note_text(note: dict[str, Any]) -> str:
+    """Es. "Nota disciplinare di Storia"."""
+    kind = note.get("tipologia") or "Nota"
+    return f"{kind} di {note['materia']}" if note.get("materia") else kind
+
+
+def _report_document_text(doc: dict[str, Any]) -> str:
+    return str(doc.get("titolo") or "Nuovo documento di scrutinio")
 
 
 def _ms() -> int:
@@ -101,6 +117,13 @@ class NuvolaNewsEvent(_NewsMixin, NuvolaEntity, EventEntity):
         items += [
             ("nuovo_evento", {**item, "testo": _event_text(item)})
             for item in news.get("events", [])
+        ]
+        items += [
+            ("nuova_nota", {**note, "testo": _note_text(note)}) for note in news.get("notes", [])
+        ]
+        items += [
+            ("nuovo_documento_scrutinio", {**doc, "testo": _report_document_text(doc)})
+            for doc in news.get("report_documents", [])
         ]
         if items:
             self._fire_news(items)

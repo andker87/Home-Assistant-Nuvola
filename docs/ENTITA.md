@@ -25,13 +25,15 @@ Gli elenchi (`elenco`, `riepilogo`, `materie`...) sono attributi: si leggono nei
 | 📝 **Media** | Media dei voti che fanno media; compare al primo voto numerico e non c'è alla primaria, dove i voti sono giudizi |
 | 🚸 **Assenze**, **Ritardi**, **Uscite anticipate** | Conteggi; **Assenze** ha l'elenco con tipo, data e se è giustificata |
 | 🚸 **Assenze non giustificate** | Tutte quelle non giustificate (come nell'app), con l'elenco; l'attributo `da_giustificare` conta quelle che si possono ancora giustificare |
-| 🗒 **Note**, **Notifiche non lette** | Note dei docenti e comunicazioni da leggere |
+| 🗒 **Note** | Note dei docenti; `elenco` le ha dalla più recente, con data, tipologia (come la chiama la scuola, es. "Nota disciplinare"), materia, docente e descrizione |
+| 🎓 **Documenti di scrutinio** | Pagelle e altri documenti di scrutinio pubblicati; `elenco` ha titolo, gruppo (es. "1° QUADRIMESTRE") e spiegazione. Il file si scarica dall'app |
+| 🔔 **Notifiche non lette** | Comunicazioni da leggere |
 | 📣 **Eventi** | Eventi e circolari; ogni voce dice se viene dalla classe, dalla materia o dall'alunno (`origine`) |
 | 📣 **Eventi non letti** | Quelli che non hai ancora aperto su Nuvola |
 | 📣 **Adesioni da dare** | Eventi che chiedono un'adesione non ancora espressa e non scaduta |
 | 💶 **Pagamenti da pagare** | Quanti sono, totale, prossima scadenza e giorni mancanti, pagamenti **scaduti** e conteggio per stato (da pagare, pagato, esente, rimborso…). Gli esenti e i rimborsi non contano come dovuti |
 | 🩺 **Ultimo aggiornamento** | Quando sono stati letti i dati l'ultima volta (diagnostica) |
-| 🔔 **Novità** (evento) | Scatta quando compare qualcosa di nuovo: `nuovo_voto`, `nuovo_compito` (assegnato di recente, anche con consegna lontana) o `nuovo_evento` (circolare o evento). Gli attributi hanno i dati e `testo`, una riga pronta per la notifica |
+| 🔔 **Novità** (evento) | Scatta quando compare qualcosa di nuovo: `nuovo_voto`, `nuovo_compito` (assegnato di recente, anche con consegna lontana) `nuovo_evento` (circolare o evento), `nuova_nota` o `nuovo_documento_scrutinio` (es. una pagella). Gli attributi hanno i dati e `testo`, una riga pronta per la notifica |
 
 ## Il dispositivo "Nuvola - Famiglia"
 
@@ -64,6 +66,8 @@ confrontare stati. Esempio in [`examples/automazioni`](../examples/automazioni).
   materia, valutazione e tipo: se il docente corregge la descrizione non è un voto nuovo.
 - I compiti nuovi si riconoscono da data di consegna, materia e data di assegnazione: se il docente
   corregge solo il testo non è una novità.
+- Note e documenti di scrutinio si riconoscono dall'identificativo di Nuvola. Chi aggiorna non
+  riceve avvisi per quelli che c'erano già: il primo confronto fa solo da riferimento.
 
 ## Nascondere materie non didattiche
 
