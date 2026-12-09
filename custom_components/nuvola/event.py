@@ -41,9 +41,11 @@ class _NewsMixin:
     _last_update: Any = None
 
     def _fire_news(self, items: list[tuple[str, dict[str, Any]]]) -> None:
+        # Lo stato si pubblica dopo ogni novità: Home Assistant tiene solo l'ultimo evento,
+        # e le automazioni devono vederle tutte, non solo l'ultima.
         for event_type, attributes in items:
             self._trigger_event(event_type, attributes)  # type: ignore[attr-defined]
-        self.async_write_ha_state()  # type: ignore[attr-defined]
+            self.async_write_ha_state()  # type: ignore[attr-defined]
 
 
 class NuvolaNewsEvent(_NewsMixin, NuvolaEntity, EventEntity):

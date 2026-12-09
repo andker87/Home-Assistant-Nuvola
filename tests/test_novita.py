@@ -276,3 +276,39 @@ async def test_corrected_vote_description_is_not_news(hass: HomeAssistant, freez
     )
     await _refresh(hass, entry, freezer)
     assert hass.states.get(entity_id).state == "unknown"
+
+
+async def test_several_news_in_one_refresh_are_all_published(
+    hass: HomeAssistant, freezer, mock_api
+):
+    entry = await _setup(hass)
+    entity_id = _entity(hass, "event", "101_news")
+    published: list[str] = []
+
+    def record(event):
+        if event.data["entity_id"] == entity_id and event.data["new_state"]:
+            published.append(event.data["new_state"].attributes.get("event_type"))
+
+    hass.bus.async_listen("state_changed", record)
+
+    def more_homework(student_id, start, end):
+        items = homework_range(student_id, start, end)
+        extra = [
+            {**item, "materia": "Musica", "dataAssegnazione": f"{TODAY}T00:00:00+01:00"}
+            for item in items
+            if student_id == 101 and item["materia"] == "Matematica"
+        ]
+        return items + extra
+
+    mock_api.get_votes = AsyncMock(
+        side_effect=lambda sid: [
+            _vote("Arte", "10", "10", "2026-12-01"),
+            _vote("Musica", "9", "9", "2026-12-01"),
+            *votes_for(sid),
+        ]
+    )
+    mock_api.get_homework_range = AsyncMock(side_effect=more_homework)
+    await _refresh(hass, entry, freezer)
+
+    # due voti e un compito nello stesso aggiornamento: tre stati pubblicati, non solo l'ultimo
+    assert published == ["nuovo_voto", "nuovo_voto", "nuovo_compito"]
