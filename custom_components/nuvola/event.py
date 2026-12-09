@@ -45,7 +45,6 @@ def _event_text(item: dict[str, Any]) -> str:
     return str(item.get("nome") or item.get("titolo") or "Nuovo evento")
 
 
-
 def _note_text(note: dict[str, Any]) -> str:
     """Es. "Nota disciplinare di Storia"."""
     kind = note.get("tipologia") or "Nota"
@@ -55,9 +54,9 @@ def _note_text(note: dict[str, Any]) -> str:
 def _report_document_text(doc: dict[str, Any]) -> str:
     return str(doc.get("titolo") or "Nuovo documento di scrutinio")
 
+
 def _ms() -> int:
     return int(dt_util.utcnow().timestamp() * 1000)
-
 
 
 class _NewsMixin:
