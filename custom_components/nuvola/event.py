@@ -47,6 +47,7 @@ class _NewsMixin:
     """Spara un evento per ogni novità, una sola volta per ogni aggiornamento riuscito."""
 
     _last_update: Any = None
+    _last_news_ms: int | None = None
 
     def _fire_news(self, items: list[tuple[str, dict[str, Any]]]) -> None:
         self.hass.async_create_task(self._publish_news(items))  # type: ignore[attr-defined]
@@ -59,15 +60,16 @@ class _NewsMixin:
         passare un istante, così ogni novità ha uno stato diverso e un'automazione che guarda
         solo lo stato le vede tutte.
         """
-        last_ms: int | None = None
         for event_type, attributes in items:
+            # L'ultimo millisecondo pubblicato è dell'entità, non del singolo giro: così anche
+            # due aggiornamenti ravvicinati non pubblicano lo stesso orario.
             for _ in range(MAX_YIELDS):
-                if last_ms is None or _ms() != last_ms:
+                if self._last_news_ms is None or _ms() != self._last_news_ms:
                     break
                 await asyncio.sleep(0)
             self._trigger_event(event_type, attributes)  # type: ignore[attr-defined]
             self.async_write_ha_state()  # type: ignore[attr-defined]
-            last_ms = _ms()
+            self._last_news_ms = _ms()
 
 
 class NuvolaNewsEvent(_NewsMixin, NuvolaEntity, EventEntity):
