@@ -310,5 +310,6 @@ async def test_several_news_in_one_refresh_are_all_published(
     mock_api.get_homework_range = AsyncMock(side_effect=more_homework)
     await _refresh(hass, entry, freezer)
 
-    # due voti e un compito nello stesso aggiornamento: tre stati pubblicati, non solo l'ultimo
-    assert published == ["nuovo_voto", "nuovo_voto", "nuovo_compito"]
+    # due voti e un compito nello stesso aggiornamento: tutti e tre pubblicati, non solo
+    # l'ultimo (l'ordine delle scritture può variare tra versioni di Home Assistant)
+    assert sorted(published) == ["nuovo_compito", "nuovo_voto", "nuovo_voto"]
