@@ -4,7 +4,10 @@ alias: Novità da Nuvola
 triggers:
   - trigger: state
     entity_id: event.nuvola_NOME_novita
+    # Solo "unavailable": la prima novità arriva proprio da "unknown" e va notificata.
     not_from:
+      - unavailable
+    not_to:
       - unavailable
       - unknown
 actions:
