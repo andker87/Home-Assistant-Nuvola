@@ -5,7 +5,7 @@
 **I compiti dei tuoi figli, sulla dashboard di casa.**
 
 [![Versione](https://img.shields.io/github/v/release/andker87/Home-Assistant-Nuvola?include_prereleases&label=versione)](https://github.com/andker87/Home-Assistant-Nuvola/releases)
-[![Marketplace](https://img.shields.io/badge/Marketplace-repository%20personalizzato-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andker87&repository=Home-Assistant-Nuvola&category=integration)
+[![Marketplace](https://img.shields.io/badge/Marketplace-HACS-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andker87&repository=Home-Assistant-Nuvola&category=integration)
 [![Validazione](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/validate.yml/badge.svg)](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/validate.yml)
 [![Test](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/tests.yml/badge.svg)](https://github.com/andker87/Home-Assistant-Nuvola/actions/workflows/tests.yml)
 
@@ -90,26 +90,26 @@ quella nuova senza rimuovere nulla.
 
 ### ✅ Dal Marketplace (consigliata)
 
-Da Home Assistant **2026.11** HACS è integrato nel **Marketplace** (**Impostazioni → Marketplace**).
-Nuvola non è ancora nel catalogo ufficiale: si aggiunge come **repository personalizzato**.
+Nuvola è nel catalogo ufficiale: si trova cercandola.
+
+1. Apri **Impostazioni → Marketplace** (da Home Assistant **2026.11**) oppure **HACS**
+2. Cerca **Nuvola** e clicca **Scarica**
+3. Riavvia Home Assistant
+4. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Nuvola**
+
+Oppure apri direttamente la pagina dell'integrazione:
 
 [![Apri nel Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andker87&repository=Home-Assistant-Nuvola&category=integration)
 
-Il pulsante apre il repository nel Marketplace con un clic. In alternativa:
-
-1. Apri **Impostazioni → Marketplace** e aggiungi il repository
-   `https://github.com/andker87/Home-Assistant-Nuvola` (serve l'accesso con GitHub)
-2. Apri **Nuvola** e clicca **Scarica**
-3. Riavvia Home Assistant
-
 <details>
-<summary>Hai una versione di Home Assistant precedente alla 2026.11?</summary>
+<summary>Non la trovi nella ricerca?</summary>
 
 <br>
 
-Usa HACS come prima: **HACS** → menu ⋮ → **Repository personalizzati**, aggiungi l'indirizzo sopra
-come **Integrazione**, cerca **Nuvola**, **Scarica** e riavvia. Quando aggiorni Home Assistant alla
-2026.11, il Marketplace riprende da solo i repository che avevi in HACS.
+Dopo l'ingresso nel catalogo possono servire alcune ore perché compaia. Nel frattempo, o se usi una
+versione che non l'ha ancora, aggiungila come **repository personalizzato**: nel Marketplace
+(o in **HACS** → menu ⋮ → **Repository personalizzati**, come **Integrazione**) inserisci
+`https://github.com/andker87/Home-Assistant-Nuvola`, poi **Scarica** e riavvia.
 
 </details>
 
