@@ -65,12 +65,16 @@
     "step": {
       "init": {
         "title": "Nuvola students",
-        "description": "Change the linked students (up to 5), how many recent documents to list for the notice boards (10 to 200), how many days ahead to look for homework (14 to 90) and which subjects to hide from lessons (for example Servizio mensa; each school names them its own way, and you usually don't need to hide any).",
+        "description": "Change the linked students (up to 5), how many recent documents to list for the notice boards (10 to 200), how many days ahead to look for homework (14 to 90) and which subjects to hide from lessons (for example Servizio mensa; each school names them its own way, and you usually don't need to hide any). You can also choose to download the attachments of new events (off by default).",
         "data": {
           "student_ids": "Students",
           "board_documents": "Notice board documents to show",
           "homework_days": "Days of homework to look ahead",
-          "hidden_subjects": "Subjects to hide from lessons (optional)"
+          "hidden_subjects": "Subjects to hide from lessons (optional)",
+          "download_attachments": "Download attachments of new events"
+        },
+        "data_description": {
+          "download_attachments": "Off by default. When a new event appears (class, subject or student notice) its attachments are saved in the Home Assistant media folder (nuvola/) and listed in the `file` attribute of the News event, so they can be attached to notifications or emails. The files contain personal data: they stay on your Home Assistant only and are deleted after 7 days."
         }
       }
     },

@@ -241,3 +241,52 @@ async def test_get_lessons_range_path(api, mocked):
     blocks = await api.get_lessons_range(101, date(2026, 11, 27), date(2026, 12, 1))
 
     assert blocks == [{"classe": "3A", "ore": []}]
+
+
+FILE_URL = re.compile(re.escape(API_BASE + "/alunno/101/eventi-classe/allegato/900") + r".*")
+
+
+async def test_download_returns_content_and_type(api, mocked):
+    mocked.get(FILE_URL, body=b"%PDF-1.4", headers={"Content-Type": "application/pdf"})
+    content, mime = await api.download("/alunno/101/eventi-classe/allegato/900", 101)
+    assert content == b"%PDF-1.4"
+    assert mime == "application/pdf"
+
+
+async def test_download_401_triggers_one_relogin(api, mocked):
+    mocked.get(FILE_URL, status=401)
+    mocked.get(FILE_URL, body=b"ok")
+    content, _ = await api.download("/alunno/101/eventi-classe/allegato/900", 101)
+    assert content == b"ok"
+    api._login_unlocked.assert_awaited_once()
+
+
+async def test_download_retry_uses_new_session(api, mocked):
+    """Il rinnovo con il login web chiude la connessione: il secondo tentativo usa quella nuova."""
+    old_session = await api._ensure_session()
+
+    async def web_login():
+        await old_session.close()
+        api.session = None
+        api._set_tokens(make_jwt("rinnovato"), None)
+
+    api._login_unlocked = AsyncMock(side_effect=web_login)
+    mocked.get(FILE_URL, status=401)
+    mocked.get(FILE_URL, body=b"ok")
+    content, _ = await api.download("/alunno/101/eventi-classe/allegato/900", 101)
+    assert content == b"ok"
+    assert api.session is not old_session
+
+
+async def test_download_error_hides_body(api, mocked):
+    mocked.get(FILE_URL, status=500, body="dati personali")
+    with pytest.raises(NuvolaApiError, match="HTTP 500") as err:
+        await api.download("/alunno/101/eventi-classe/allegato/900", 101)
+    assert "dati personali" not in str(err.value)
+
+
+async def test_download_refuses_huge_files(api, mocked, monkeypatch):
+    monkeypatch.setattr("custom_components.nuvola.api.MAX_ATTACHMENT_BYTES", 4)
+    mocked.get(FILE_URL, body=b"12345")
+    with pytest.raises(NuvolaApiError, match="troppo grande"):
+        await api.download("/alunno/101/eventi-classe/allegato/900", 101)

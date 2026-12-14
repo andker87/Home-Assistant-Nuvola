@@ -139,6 +139,9 @@ In **Configura** si cambiano i figli collegati e due cose: quanti **giorni di co
 avanti (da 14 a 90, predefinito 30) e quanti **documenti di bacheca** mostrare nell'elenco (da 10 a
 200, predefinito 25; i non letti si contano sempre su tutti).
 
+Sempre in **Configura**, se vuoi, puoi far **scaricare gli allegati dei nuovi eventi** (spento di
+default): vedi [Allegati](docs/ENTITA.md#allegati-facoltativo).
+
 ### 🔐 Come avviene l'accesso
 
 All'inizio scegli come entri in Nuvola: **username e password**, oppure **SPID o CIE** (vedi sotto).

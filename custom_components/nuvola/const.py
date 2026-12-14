@@ -31,6 +31,12 @@ MIN_BOARD_DOCUMENTS = 10
 MAX_BOARD_DOCUMENTS = 200
 LESSON_DAYS = 5  # oggi e i 4 giorni precedenti
 
+# Allegati: scaricati solo se l'utente lo sceglie nelle opzioni (spento di default).
+CONF_DOWNLOAD_ATTACHMENTS = "download_attachments"
+ATTACHMENTS_FOLDER = "nuvola"  # dentro la cartella media di Home Assistant
+ATTACHMENT_KEEP_DAYS = 7  # poi i file si cancellano
+MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
+
 PLATFORMS = ["sensor", "binary_sensor", "calendar", "event"]
 
 ATTR_STUDENT_ID = "student_id"

@@ -65,12 +65,16 @@
     "step": {
       "init": {
         "title": "Studenti Nuvola",
-        "description": "Modifica gli studenti collegati (al massimo 5), quanti documenti recenti mostrare nell'elenco delle bacheche (da 10 a 200), fino a quanti giorni avanti cercare i compiti (da 14 a 90) e quali materie non mostrare nelle lezioni (per esempio Servizio mensa; ogni scuola le chiama a modo suo, e di solito non serve nasconderne).",
+        "description": "Modifica gli studenti collegati (al massimo 5), quanti documenti recenti mostrare nell'elenco delle bacheche (da 10 a 200), fino a quanti giorni avanti cercare i compiti (da 14 a 90) e quali materie non mostrare nelle lezioni (per esempio Servizio mensa; ogni scuola le chiama a modo suo, e di solito non serve nasconderne). Puoi anche scegliere di scaricare gli allegati dei nuovi eventi (spento di default).",
         "data": {
           "student_ids": "Studenti",
           "board_documents": "Documenti di bacheca da mostrare",
           "homework_days": "Giorni di compiti da cercare in avanti",
-          "hidden_subjects": "Materie da non mostrare nelle lezioni (facoltativo)"
+          "hidden_subjects": "Materie da non mostrare nelle lezioni (facoltativo)",
+          "download_attachments": "Scarica gli allegati dei nuovi eventi"
+        },
+        "data_description": {
+          "download_attachments": "Spento di default. Quando compare un evento nuovo (avviso di classe, della materia o per l'alunno) ne scarica gli allegati nella cartella media di Home Assistant (nuvola/) e li mette nell'attributo `file` dell'evento Novità, per allegarli a notifiche o mail. I file contengono dati personali: restano solo sul tuo Home Assistant e si cancellano dopo 7 giorni."
         }
       }
     },

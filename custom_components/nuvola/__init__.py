@@ -7,11 +7,13 @@ from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 
+from .allegati import AttachmentDownloader
 from .api import NuvolaApi, NuvolaApiError, NuvolaAuthError, NuvolaInvalidCredentials
 from .const import (
     AUTH_SPID,
     CONF_AUTH,
     CONF_BOARD_DOCUMENTS,
+    CONF_DOWNLOAD_ATTACHMENTS,
     CONF_HIDDEN_SUBJECTS,
     CONF_HOMEWORK_DAYS,
     CONF_PASSWORD,
@@ -104,8 +106,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         homework_days = int(entry.options.get(CONF_HOMEWORK_DAYS, DEFAULT_HOMEWORK_DAYS))
         hidden = list(entry.options.get(CONF_HIDDEN_SUBJECTS, []))
+        # Allegati solo se l'utente l'ha scelto (spento di default); la pulizia dei file già
+        # scaricati continua anche a opzione spenta.
+        downloader = AttachmentDownloader(
+            hass, api, enabled=entry.options.get(CONF_DOWNLOAD_ATTACHMENTS, False)
+        )
         for student_id in student_ids:
-            coordinator = NuvolaCoordinator(hass, api, student_id, homework_days, tracker, hidden)
+            coordinator = NuvolaCoordinator(
+                hass, api, student_id, homework_days, tracker, hidden, downloader
+            )
             await coordinator.async_config_entry_first_refresh()
             coordinators[student_id] = coordinator
     except Exception:
