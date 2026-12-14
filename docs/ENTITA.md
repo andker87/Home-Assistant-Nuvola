@@ -69,6 +69,31 @@ confrontare stati. Esempio in [`examples/automazioni`](../examples/automazioni).
 - Note e documenti di scrutinio si riconoscono dall'identificativo di Nuvola. Chi aggiorna non
   riceve avvisi per quelli che c'erano già: il primo confronto fa solo da riferimento.
 
+## Allegati (facoltativo)
+
+Spento di default. In **Configura**, con **Scarica gli allegati dei nuovi eventi**, quando compare
+un evento nuovo (avviso di classe, della materia o per l'alunno) l'integrazione ne scarica i file e
+li mette nell'attributo `file` dell'evento Novità: un'automazione li può allegare a una notifica o
+a una mail. Si scaricano solo i nuovi eventi, non quelli che c'erano già.
+
+- I file vanno nella cartella media di Home Assistant, in `nuvola/<figlio>/eventi/`. Contengono
+  dati personali e restano solo sul tuo Home Assistant.
+- Si cancellano dopo 7 giorni.
+- I file oltre 25 MB non si scaricano; se un file non scende, la novità arriva lo stesso con
+  `file` vuoto.
+
+Esempio di azione che allega i file a una mail (con un servizio di notifica che accetta allegati):
+
+```yaml
+actions:
+  - action: notify.gmail
+    data:
+      title: "📢 {{ trigger.to_state.attributes.testo }}"
+      message: "Nuovo avviso su Nuvola."
+      data:
+        attachments: "{{ trigger.to_state.attributes.file | default([]) }}"
+```
+
 ## Nascondere materie non didattiche
 
 Alcune scuole inseriscono nelle lezioni voci che non sono materie, come "Servizio mensa". Ogni
