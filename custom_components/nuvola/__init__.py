@@ -106,11 +106,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         homework_days = int(entry.options.get(CONF_HOMEWORK_DAYS, DEFAULT_HOMEWORK_DAYS))
         hidden = list(entry.options.get(CONF_HIDDEN_SUBJECTS, []))
-        # Allegati solo se l'utente l'ha scelto (spento di default).
-        downloader = (
-            AttachmentDownloader(hass, api)
-            if entry.options.get(CONF_DOWNLOAD_ATTACHMENTS, False)
-            else None
+        # Allegati solo se l'utente l'ha scelto (spento di default); la pulizia dei file già
+        # scaricati continua anche a opzione spenta.
+        downloader = AttachmentDownloader(
+            hass, api, enabled=entry.options.get(CONF_DOWNLOAD_ATTACHMENTS, False)
         )
         for student_id in student_ids:
             coordinator = NuvolaCoordinator(

@@ -469,15 +469,16 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         downloader = self.downloader
         assert downloader is not None
         try:
-            news["events"] = [
-                {
-                    **event,
-                    "file": await downloader.event_files(
-                        self.student_id, name, event, attachments.get(_event_key(event), [])
-                    ),
-                }
-                for event in news["events"]
-            ]
+            if downloader.enabled:
+                news["events"] = [
+                    {
+                        **event,
+                        "file": await downloader.event_files(
+                            self.student_id, name, event, attachments.get(_event_key(event), [])
+                        ),
+                    }
+                    for event in news["events"]
+                ]
             await downloader.async_cleanup()
         except Exception:
             _LOGGER.exception("Allegati delle novità non scaricati")

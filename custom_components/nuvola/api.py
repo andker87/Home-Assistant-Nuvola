@@ -729,29 +729,29 @@ class NuvolaApi:
         """
         await self._ensure_token()
         jwt = self.jwt
-        session = await self._ensure_session()
         try:
-            async with session.get(
-                API_BASE + path,
-                params={"contextAlunno": student_id},
-                headers={"Authorization": f"Bearer {jwt}", "Accept": "*/*"},
-                timeout=ClientTimeout(total=120),
-            ) as resp:
-                if resp.status == 401:
-                    await self._ensure_token(rejected=jwt)
-                    jwt = self.jwt
-                    async with session.get(
-                        API_BASE + path,
-                        params={"contextAlunno": student_id},
-                        headers={"Authorization": f"Bearer {jwt}", "Accept": "*/*"},
-                        timeout=ClientTimeout(total=120),
-                    ) as retry:
-                        return await self._file(retry, path)
-                return await self._file(resp, path)
+            async with self._get_file(await self._ensure_session(), path, student_id, jwt) as resp:
+                if resp.status != 401:
+                    return await self._file(resp, path)
+            # Il rinnovo può passare dal login web, che chiude e sostituisce la connessione:
+            # il secondo tentativo usa quella nuova.
+            await self._ensure_token(rejected=jwt)
+            session = await self._ensure_session()
+            async with self._get_file(session, path, student_id, self.jwt) as retry:
+                return await self._file(retry, path)
         except (NuvolaAuthError, NuvolaApiError):
             raise
         except Exception as err:
             raise NuvolaApiError(f"Errore di rete su {path} ({type(err).__name__}).") from err
+
+    @staticmethod
+    def _get_file(session: ClientSession, path: str, student_id: int, jwt: str | None):
+        return session.get(
+            API_BASE + path,
+            params={"contextAlunno": student_id},
+            headers={"Authorization": f"Bearer {jwt}", "Accept": "*/*"},
+            timeout=ClientTimeout(total=120),
+        )
 
     @staticmethod
     async def _file(resp, path: str) -> tuple[bytes, str | None]:

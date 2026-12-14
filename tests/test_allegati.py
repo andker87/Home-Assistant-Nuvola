@@ -14,7 +14,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.nuvola.allegati import AttachmentDownloader, safe_name
+from custom_components.nuvola.allegati import AttachmentDownloader, safe_id, safe_name
 from custom_components.nuvola.api import NuvolaApiError
 from custom_components.nuvola.const import CONF_STUDENT_IDS, DOMAIN
 
@@ -139,6 +139,63 @@ async def test_saved_file_is_reused(hass: HomeAssistant, files_api, tmp_path: Pa
     files_api.download.assert_awaited_once()
 
 
+async def test_ids_cannot_leave_the_folder(hass: HomeAssistant, files_api, tmp_path: Path):
+    downloader = AttachmentDownloader(hass, files_api, root=tmp_path / "nuvola")
+    [path] = await downloader.event_files(
+        101,
+        "Marco Rossi",
+        {"id": "../../e", "origine": "classe"},
+        [{"id": "../../x", "nome": "a.pdf"}],
+    )
+
+    assert Path(path).parent == tmp_path / "nuvola" / "marco_rossi" / "eventi"
+    assert Path(path).name == "e_x_a.pdf"
+    files_api.download.assert_awaited_with("/alunno/101/eventi-classe/allegato/..%2F..%2Fx", 101)
+
+
+def test_safe_id():
+    assert safe_id("../../x") == "x"
+    assert safe_id("a/b\\c") == "a_b_c"
+    assert safe_id("..") == "x"
+    assert safe_id(56) == "56"
+
+
+async def test_disk_error_skips_only_that_file(
+    hass: HomeAssistant, files_api, tmp_path, monkeypatch
+):
+    from custom_components.nuvola import allegati
+
+    real_write = allegati._write
+
+    def flaky_write(path: Path, content: bytes) -> None:
+        if "rotto" in path.name:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.with_name(path.name + ".part").write_bytes(b"mezzo")
+            raise OSError("disco pieno")
+        real_write(path, content)
+
+    monkeypatch.setattr(allegati, "_write", flaky_write)
+    downloader = AttachmentDownloader(hass, files_api, root=tmp_path)
+    files = await downloader.event_files(
+        101,
+        "Marco Rossi",
+        {"id": 1, "origine": "classe"},
+        [{"id": "a", "nome": "rotto.pdf"}, {"id": "b", "nome": "buono.pdf"}],
+    )
+
+    assert [Path(file).name for file in files] == ["1_b_buono.pdf"]
+
+
+def test_write_removes_partial_file(tmp_path: Path, monkeypatch):
+    from custom_components.nuvola import allegati
+
+    target = tmp_path / "a.pdf"
+    monkeypatch.setattr(Path, "replace", lambda *_: (_ for _ in ()).throw(OSError("no")))
+    with pytest.raises(OSError):
+        allegati._write(target, b"x")
+    assert list(tmp_path.iterdir()) == []
+
+
 def _old(path: Path, days: int) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"x")
@@ -177,3 +234,13 @@ async def test_options_save_download_choice(hass: HomeAssistant, mock_api):
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options["download_attachments"] is True
+
+
+async def test_cleanup_continues_when_option_off(hass: HomeAssistant, freezer, files_api, media):
+    # nel thread del test, dove vale l'ora finta: 10 giorni prima di oggi
+    old = _old(media / "marco_rossi" / "eventi" / "v.pdf", 10)
+    entry = await _setup(hass)
+    await _new_event(hass, entry, freezer, files_api)
+
+    assert not old.exists()
+    files_api.download.assert_not_called()

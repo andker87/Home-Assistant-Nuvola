@@ -76,9 +76,10 @@ un evento nuovo (avviso di classe, della materia o per l'alunno) l'integrazione 
 li mette nell'attributo `file` dell'evento Novità: un'automazione li può allegare a una notifica o
 a una mail. Si scaricano solo i nuovi eventi, non quelli che c'erano già.
 
-- I file vanno nella cartella media di Home Assistant, in `nuvola/<figlio>/eventi/`. Contengono
-  dati personali e restano solo sul tuo Home Assistant.
-- Si cancellano dopo 7 giorni.
+- I file vanno nella cartella media di Home Assistant, in `nuvola/<figlio>/eventi/`, e si vedono
+  anche dal browser multimediale (**Media** nella barra laterale). Contengono dati personali e
+  restano solo sul tuo Home Assistant.
+- Si cancellano dopo 7 giorni, anche se nel frattempo spegni l'opzione.
 - I file oltre 25 MB non si scaricano; se un file non scende, la novità arriva lo stesso con
   `file` vuoto.
 

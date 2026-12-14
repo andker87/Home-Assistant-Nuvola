@@ -6,18 +6,20 @@ percorsi, così un'automazione li può allegare a una notifica o a una mail. Nul
 già prima.
 
 I file restano nella cartella media di Home Assistant, in `nuvola/`, e si cancellano dopo
-ATTACHMENT_KEEP_DAYS giorni.
+ATTACHMENT_KEEP_DAYS giorni, anche dopo aver spento l'opzione.
 """
 
 from __future__ import annotations
 
 import logging
 import mimetypes
+import os
 import re
 import time
 import unicodedata
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import slugify
@@ -46,11 +48,25 @@ def safe_name(name: Any, mime: str | None, fallback: str) -> str:
     return f"{stem[:100]}.{ext[:8]}"
 
 
+def safe_id(value: Any) -> str:
+    """Identificativo di Nuvola dentro un nome di file: niente `/`, `..` o altri caratteri."""
+    return re.sub(r"[^A-Za-z0-9-]+", "_", str(value)).strip("_")[:40] or "x"
+
+
+def _inside(root: Path, path: Path) -> bool:
+    """Il percorso resta dentro la cartella (controllo sul testo, senza toccare il disco)."""
+    return Path(os.path.normpath(path)).is_relative_to(os.path.normpath(root))
+
+
 def _write(path: Path, content: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(path.name + ".part")
-    partial.write_bytes(content)
-    partial.replace(path)
+    try:
+        partial.write_bytes(content)
+        partial.replace(path)
+    except OSError:
+        partial.unlink(missing_ok=True)
+        raise
 
 
 def _existing(folder: Path, prefix: str) -> Path | None:
@@ -69,11 +85,14 @@ class AttachmentDownloader:
         hass: HomeAssistant,
         api: NuvolaApi,
         *,
+        enabled: bool = True,
         keep_days: int = ATTACHMENT_KEEP_DAYS,
         root: Path | None = None,
     ) -> None:
         self.hass = hass
         self.api = api
+        # Spento: nessun nuovo download, ma i file già scaricati si cancellano lo stesso.
+        self.enabled = enabled
         self.keep_days = keep_days
         media = hass.config.media_dirs.get("local") or hass.config.path("media")
         self.root = root or Path(media) / ATTACHMENTS_FOLDER
@@ -82,8 +101,15 @@ class AttachmentDownloader:
     async def _save(
         self, folder: Path, prefix: str, name: Any, path: str, student_id: int
     ) -> str | None:
-        """Un file: già presente si riusa, altrimenti si scarica. Un errore non ferma il resto."""
-        existing = await self.hass.async_add_executor_job(_existing, folder, prefix)
+        """Un file: già presente si riusa, altrimenti si scarica.
+
+        Un errore (di rete o del disco) vale solo per quel file: gli altri vanno avanti.
+        """
+        try:
+            existing = await self.hass.async_add_executor_job(_existing, folder, prefix)
+        except OSError as err:
+            _LOGGER.warning("Cartella degli allegati non leggibile: %s", err)
+            return None
         if existing is not None:
             return str(existing)
         try:
@@ -92,7 +118,14 @@ class AttachmentDownloader:
             _LOGGER.warning("Allegato non scaricato: %s", err)
             return None
         target = folder / f"{prefix}{safe_name(name, mime, 'allegato')}"
-        await self.hass.async_add_executor_job(_write, target, content)
+        if not _inside(self.root, target):
+            _LOGGER.warning("Allegato ignorato: percorso fuori dalla cartella")
+            return None
+        try:
+            await self.hass.async_add_executor_job(_write, target, content)
+        except OSError as err:
+            _LOGGER.warning("Allegato non salvato: %s", err)
+            return None
         return str(target)
 
     async def event_files(
@@ -107,9 +140,9 @@ class AttachmentDownloader:
                 continue
             saved = await self._save(
                 folder,
-                f"{event.get('id') or 'evento'}_{item['id']}_",
+                f"{safe_id(event.get('id') or 'evento')}_{safe_id(item['id'])}_",
                 item.get("nome"),
-                f"/alunno/{student_id}/{endpoint}/allegato/{item['id']}",
+                f"/alunno/{student_id}/{endpoint}/allegato/{quote(str(item['id']), safe='')}",
                 student_id,
             )
             if saved:
