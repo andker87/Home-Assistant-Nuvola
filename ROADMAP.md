@@ -43,6 +43,15 @@ documentazione. Da verificare a settembre: se Nuvola assegna a ogni figlio un **
 nuovo anno, l'integrazione deve ritrovarlo per nome e cognome e aggiornarsi da sola, invece di
 fermarsi. 🧪
 
+### 📎 Allegati scaricabili (solo su richiesta)
+Nata da una richiesta di chi la usa per ricevere le circolari via mail con il PDF. **Tutto spento di
+default**: si attiva in **Configura**, e porta con sé una conservazione dei file breve e
+configurabile ("0" per non conservarli), un limite alla dimensione dei file e nomi ripuliti. I
+documenti che registrano la lettura (`logAbilitato`) hanno un'opzione separata, spenta. Si fa a
+pezzi: **1** allegati degli eventi, **2** circolari e documenti di scrutinio, **3** conservazione e
+solo dopo il link in dashboard. Gli allegati dei **compiti** vanno aggiunti quando conosciamo la
+richiesta per scaricarli. I file restano sul server di Home Assistant di chi li attiva.
+
 ### 🗓 Eventi con una data nel calendario
 Uscite e attività (non le circolari) accanto ai compiti nel calendario di Home Assistant. Serve
 prima sapere quali tipi di evento esistono oltre a "Circolare".
@@ -95,8 +104,8 @@ stesso account.
 | Caricare materiali verso i docenti | È l'invio di file personali dal proprio account |
 | Compilare questionari | Si fa dall'app |
 | Modulistica | Moduli e autodichiarazioni da scaricare o compilare: non sono dati per una dashboard |
-| Scaricare o aprire gli allegati | Richiede l'accesso ai file con il proprio account, e contengono dati personali |
-| Segnare come letto, archiviare, aprire il dettaglio di un documento | Può cambiare lo stato nell'app |
+| Segnare come letto o archiviare un documento | Cambia lo stato nell'app |
+| Aprire il dettaglio di un documento senza averlo chiesto | Può registrare una lettura: solo con l'opzione dedicata dell'idea sugli allegati |
 | Ore di assenza | Per le medie e superiori; non sono nei dati che leggiamo |
 | Calendario di Nuvola | Vuoto nella scuola con cui è stato provato; compiti ed eventi, che di solito contiene, li leggiamo già |
 | Un dispositivo "Famiglia" per i pagamenti | Restano per alunno: il dispositivo Famiglia c'è solo per ciò che è dell'account |
