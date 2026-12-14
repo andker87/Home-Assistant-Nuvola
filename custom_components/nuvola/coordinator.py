@@ -5,7 +5,7 @@ import logging
 import unicodedata
 from datetime import date, datetime, timedelta
 from statistics import mean
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import (
@@ -24,6 +24,9 @@ from .const import (
     UPDATE_INTERVAL_MINUTES,
 )
 from .novita import NewsTracker
+
+if TYPE_CHECKING:
+    from .allegati import AttachmentDownloader
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -384,12 +387,14 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         homework_days: int = DEFAULT_HOMEWORK_DAYS,
         tracker: NewsTracker | None = None,
         hidden_subjects: list[str] | None = None,
+        downloader: AttachmentDownloader | None = None,
     ) -> None:
         self.api = api
         self.student_id = student_id
         self.homework_days = homework_days
         self.hidden_subjects = {_normalise_name(name) for name in hidden_subjects or []} - {""}
         self.tracker = tracker
+        self.downloader = downloader
 
         super().__init__(
             hass,
@@ -452,6 +457,30 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
             ]
         return news
+
+    async def _download_news(
+        self, news: dict[str, list[dict[str, Any]]], attachments: dict[str, list[Any]], name: str
+    ) -> None:
+        """Allegati degli eventi appena comparsi: l'evento Novità riceve `file` con i percorsi.
+
+        Copie, non gli stessi elementi dell'elenco: `file` resta solo sull'evento Novità. Un
+        problema con un file non ferma l'aggiornamento.
+        """
+        downloader = self.downloader
+        assert downloader is not None
+        try:
+            news["events"] = [
+                {
+                    **event,
+                    "file": await downloader.event_files(
+                        self.student_id, name, event, attachments.get(_event_key(event), [])
+                    ),
+                }
+                for event in news["events"]
+            ]
+            await downloader.async_cleanup()
+        except Exception:
+            _LOGGER.exception("Allegati delle novità non scaricati")
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
@@ -534,6 +563,9 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 lessons.sort(key=lambda entry: entry["data"], reverse=True)
 
             events: list[dict[str, Any]] = []
+            # Allegati con il loro identificativo, solo per scaricarli: negli attributi restano
+            # i nomi.
+            attachments: dict[str, list[Any]] = {}
             for endpoint, origin in (
                 ("eventi-classe", "classe"),
                 ("eventi-classe-materia", "materia"),
@@ -542,7 +574,11 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # Non tutte le scuole espongono tutti i tipi di evento.
                 with contextlib.suppress(NuvolaApiError):
                     found = await self.api.get_events(self.student_id, endpoint)
-                    events.extend(event_entry(item, origin) for item in found)
+                    for item in found:
+                        entry = event_entry(item, origin)
+                        events.append(entry)
+                        if isinstance(item.get("allegati"), list):
+                            attachments[_event_key(entry)] = item["allegati"]
 
             payments: list[dict[str, Any]] = []
             try:
@@ -615,6 +651,8 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 report_documents = (self.data or {}).get("report_documents", [])
             if self.tracker is not None:
                 await self.tracker.async_save()
+            if self.downloader is not None:
+                await self._download_news(news, attachments, student_name(student))
 
             return {
                 "student": student,

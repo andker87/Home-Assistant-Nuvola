@@ -16,7 +16,7 @@ from urllib.parse import urljoin, urlparse
 from aiohttp import ClientResponseError, ClientSession, ClientTimeout
 from yarl import URL
 
-from .const import API_BASE, BASE_URL, REQUEST_TIMEOUT
+from .const import API_BASE, BASE_URL, MAX_ATTACHMENT_BYTES, REQUEST_TIMEOUT
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -720,6 +720,52 @@ class NuvolaApi:
             raise NuvolaApiError(f"Errore HTTP durante la richiesta ({err.status}).") from err
         except Exception as err:
             raise NuvolaApiError(f"Errore di rete su {path} ({type(err).__name__}).") from err
+
+    async def download(self, path: str, student_id: int) -> tuple[bytes, str | None]:
+        """Scarica un file (per ora gli allegati degli eventi): contenuto e tipo.
+
+        Come le altre richieste, mai il contenuto nei messaggi d'errore. I file troppo grandi
+        si rifiutano: un allegato di scuola non supera qualche megabyte.
+        """
+        await self._ensure_token()
+        jwt = self.jwt
+        session = await self._ensure_session()
+        try:
+            async with session.get(
+                API_BASE + path,
+                params={"contextAlunno": student_id},
+                headers={"Authorization": f"Bearer {jwt}", "Accept": "*/*"},
+                timeout=ClientTimeout(total=120),
+            ) as resp:
+                if resp.status == 401:
+                    await self._ensure_token(rejected=jwt)
+                    jwt = self.jwt
+                    async with session.get(
+                        API_BASE + path,
+                        params={"contextAlunno": student_id},
+                        headers={"Authorization": f"Bearer {jwt}", "Accept": "*/*"},
+                        timeout=ClientTimeout(total=120),
+                    ) as retry:
+                        return await self._file(retry, path)
+                return await self._file(resp, path)
+        except (NuvolaAuthError, NuvolaApiError):
+            raise
+        except Exception as err:
+            raise NuvolaApiError(f"Errore di rete su {path} ({type(err).__name__}).") from err
+
+    @staticmethod
+    async def _file(resp, path: str) -> tuple[bytes, str | None]:
+        if resp.status >= 400:
+            raise NuvolaApiError(f"Nuvola HTTP {resp.status} su {path}.")
+        if (resp.content_length or 0) > MAX_ATTACHMENT_BYTES:
+            raise NuvolaApiError(f"File troppo grande su {path}.")
+        # read(n) restituisce solo quello che è già arrivato: si legge a blocchi fino alla fine.
+        content = bytearray()
+        async for chunk in resp.content.iter_chunked(64 * 1024):
+            content.extend(chunk)
+            if len(content) > MAX_ATTACHMENT_BYTES:
+                raise NuvolaApiError(f"File troppo grande su {path}.")
+        return bytes(content), resp.headers.get("Content-Type")
 
     @staticmethod
     def values(payload: Any) -> list[dict[str, Any]]:

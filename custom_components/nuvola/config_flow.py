@@ -19,6 +19,7 @@ from .const import (
     CONF_AUTH,
     CONF_BOARD_DOCUMENTS,
     CONF_COOKIE,
+    CONF_DOWNLOAD_ATTACHMENTS,
     CONF_HIDDEN_SUBJECTS,
     CONF_HOMEWORK_DAYS,
     CONF_PASSWORD,
@@ -374,6 +375,9 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
                     CONF_HIDDEN_SUBJECTS: hidden,
                     CONF_BOARD_DOCUMENTS: documents,
                     CONF_HOMEWORK_DAYS: days,
+                    CONF_DOWNLOAD_ATTACHMENTS: bool(
+                        user_input.get(CONF_DOWNLOAD_ATTACHMENTS, False)
+                    ),
                 }
                 self.hass.config_entries.async_update_entry(
                     self.config_entry,
@@ -445,6 +449,10 @@ class NuvolaOptionsFlow(config_entries.OptionsFlow):
                             mode=selector.NumberSelectorMode.BOX,
                         )
                     ),
+                    vol.Optional(
+                        CONF_DOWNLOAD_ATTACHMENTS,
+                        default=self.config_entry.options.get(CONF_DOWNLOAD_ATTACHMENTS, False),
+                    ): selector.BooleanSelector(),
                 }
             ),
             errors=errors,
