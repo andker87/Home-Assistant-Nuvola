@@ -15,7 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.nuvola.allegati import AttachmentDownloader, safe_id, safe_name
-from custom_components.nuvola.api import NuvolaApiError
+from custom_components.nuvola.api import NuvolaApiError, NuvolaAuthError
 from custom_components.nuvola.const import CONF_STUDENT_IDS, DOMAIN
 
 from .conftest import ENTRY_DATA, TODAY, events_for
@@ -244,3 +244,30 @@ async def test_cleanup_continues_when_option_off(hass: HomeAssistant, freezer, f
 
     assert not old.exists()
     files_api.download.assert_not_called()
+
+
+async def test_expired_copy_is_downloaded_again(hass: HomeAssistant, files_api, tmp_path: Path):
+    _old(tmp_path / "marco_rossi" / "eventi" / "1_x_a.pdf", 10)
+    downloader = AttachmentDownloader(hass, files_api, root=tmp_path)
+    [path] = await downloader.event_files(
+        101, "Marco Rossi", {"id": 1, "origine": "classe"}, [{"id": "x", "nome": "a.pdf"}]
+    )
+    await downloader.async_cleanup()
+
+    files_api.download.assert_awaited_once()
+    assert await hass.async_add_executor_job(Path(path).exists)
+
+
+async def test_auth_error_skips_only_that_file(hass: HomeAssistant, files_api, tmp_path: Path):
+    files_api.download = AsyncMock(
+        side_effect=[NuvolaAuthError("scaduto"), (b"%PDF", "application/pdf")]
+    )
+    downloader = AttachmentDownloader(hass, files_api, root=tmp_path)
+    files = await downloader.event_files(
+        101,
+        "Marco Rossi",
+        {"id": 1, "origine": "classe"},
+        [{"id": "a", "nome": "a.pdf"}, {"id": "b", "nome": "b.pdf"}],
+    )
+
+    assert [Path(file).name for file in files] == ["1_b_b.pdf"]

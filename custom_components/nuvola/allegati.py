@@ -24,7 +24,7 @@ from urllib.parse import quote
 from homeassistant.core import HomeAssistant
 from homeassistant.util import slugify
 
-from .api import NuvolaApi, NuvolaApiError
+from .api import NuvolaApi, NuvolaApiError, NuvolaAuthError
 from .const import ATTACHMENT_KEEP_DAYS, ATTACHMENTS_FOLDER
 
 _LOGGER = logging.getLogger(__name__)
@@ -69,10 +69,15 @@ def _write(path: Path, content: bytes) -> None:
         raise
 
 
-def _existing(folder: Path, prefix: str) -> Path | None:
+def _existing(folder: Path, prefix: str, oldest: float) -> Path | None:
+    """Copia già scaricata e non ancora scaduta (una scaduta sparirebbe alla prossima pulizia)."""
     if folder.is_dir():
         for file in folder.iterdir():
-            if file.name.startswith(prefix) and not file.name.endswith(".part"):
+            if (
+                file.name.startswith(prefix)
+                and not file.name.endswith(".part")
+                and file.stat().st_mtime >= oldest
+            ):
                 return file
     return None
 
@@ -106,7 +111,8 @@ class AttachmentDownloader:
         Un errore (di rete o del disco) vale solo per quel file: gli altri vanno avanti.
         """
         try:
-            existing = await self.hass.async_add_executor_job(_existing, folder, prefix)
+            oldest = time.time() - self.keep_days * 86400
+            existing = await self.hass.async_add_executor_job(_existing, folder, prefix, oldest)
         except OSError as err:
             _LOGGER.warning("Cartella degli allegati non leggibile: %s", err)
             return None
@@ -114,7 +120,7 @@ class AttachmentDownloader:
             return str(existing)
         try:
             content, mime = await self.api.download(path, student_id)
-        except NuvolaApiError as err:
+        except (NuvolaApiError, NuvolaAuthError) as err:
             _LOGGER.warning("Allegato non scaricato: %s", err)
             return None
         target = folder / f"{prefix}{safe_name(name, mime, 'allegato')}"
