@@ -90,7 +90,7 @@ quella nuova senza rimuovere nulla.
 
 ### ✅ Dal Marketplace (consigliata)
 
-Nuvola è nel catalogo ufficiale: si trova cercandola.
+Nuvola è nel catalogo ufficiale del Marketplace (ex HACS): si trova cercandola.
 
 1. Apri **Impostazioni → Marketplace** (da Home Assistant **2026.11**) oppure **HACS**
 2. Cerca **Nuvola** e clicca **Scarica**
@@ -106,10 +106,10 @@ Oppure apri direttamente la pagina dell'integrazione:
 
 <br>
 
-Dopo l'ingresso nel catalogo possono servire alcune ore perché compaia. Nel frattempo, o se usi una
-versione che non l'ha ancora, aggiungila come **repository personalizzato**: nel Marketplace
-(o in **HACS** → menu ⋮ → **Repository personalizzati**, come **Integrazione**) inserisci
-`https://github.com/andker87/Home-Assistant-Nuvola`, poi **Scarica** e riavvia.
+Controlla di avere il Marketplace (o HACS) aggiornato e riprova. In alternativa aggiungila come
+**repository personalizzato**: nel Marketplace (o in **HACS** → menu ⋮ → **Repository
+personalizzati**, come **Integrazione**) inserisci `https://github.com/andker87/Home-Assistant-Nuvola`,
+poi **Scarica** e riavvia.
 
 </details>
 
