@@ -290,3 +290,12 @@ async def test_download_refuses_huge_files(api, mocked, monkeypatch):
     mocked.get(FILE_URL, body=b"12345")
     with pytest.raises(NuvolaApiError, match="troppo grande"):
         await api.download("/alunno/101/eventi-classe/allegato/900", 101)
+
+
+async def test_get_board_document_path(api, mocked):
+    mocked.get(
+        re.compile(re.escape(API_BASE + "/bacheche-digitali/7/documenti/31") + r".*"),
+        payload={"id": 31, "allegati": [{"id": 900}]},
+    )
+    detail = await api.get_board_document(101, 7, 31)
+    assert detail["allegati"] == [{"id": 900}]

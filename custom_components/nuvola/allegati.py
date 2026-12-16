@@ -1,9 +1,11 @@
 """Allegati delle novità, scaricati solo se l'utente lo sceglie nelle opzioni (spento di default).
 
-Per ora gli allegati degli eventi (avvisi di classe, della materia o dell'alunno): quando compare
-un evento nuovo i suoi file si scaricano e l'evento "Novità" riceve l'attributo `file` con i
-percorsi, così un'automazione li può allegare a una notifica o a una mail. Nulla di ciò che c'era
-già prima.
+Quando compare una novità (evento, documento di bacheca, documento di scrutinio) i suoi file si
+scaricano e l'evento "Novità" riceve l'attributo `file` con i percorsi, così un'automazione li può
+allegare a una notifica o a una mail. Nulla di ciò che c'era già prima.
+
+I documenti di bacheca che in Nuvola registrano la lettura (`logAbilitato`) si scaricano solo con
+un'opzione a parte: aprirli potrebbe risultare come letti nell'app.
 
 I file restano nella cartella media di Home Assistant, in `nuvola/`, e si cancellano dopo
 ATTACHMENT_KEEP_DAYS giorni, anche dopo aver spento l'opzione.
@@ -35,6 +37,8 @@ EVENT_ENDPOINTS = {
     "materia": "eventi-classe-materia",
     "alunno": "eventi-alunno",
 }
+BOARD_FOLDER = "bacheca"
+REPORTS_FOLDER = "scrutinio"
 
 
 def safe_name(name: Any, mime: str | None, fallback: str) -> str:
@@ -91,6 +95,7 @@ class AttachmentDownloader:
         api: NuvolaApi,
         *,
         enabled: bool = True,
+        include_logged: bool = False,
         keep_days: int = ATTACHMENT_KEEP_DAYS,
         root: Path | None = None,
     ) -> None:
@@ -98,6 +103,7 @@ class AttachmentDownloader:
         self.api = api
         # Spento: nessun nuovo download, ma i file già scaricati si cancellano lo stesso.
         self.enabled = enabled
+        self.include_logged = include_logged
         self.keep_days = keep_days
         media = hass.config.media_dirs.get("local") or hass.config.path("media")
         self.root = root or Path(media) / ATTACHMENTS_FOLDER
@@ -149,6 +155,55 @@ class AttachmentDownloader:
                 f"{safe_id(event.get('id') or 'evento')}_{safe_id(item['id'])}_",
                 item.get("nome"),
                 f"/alunno/{student_id}/{endpoint}/allegato/{quote(str(item['id']), safe='')}",
+                student_id,
+            )
+            if saved:
+                files.append(saved)
+        return files
+
+    async def report_files(self, student_id: int, student: str, doc: dict[str, Any]) -> list[str]:
+        """Documento di scrutinio (pagella, scheda...): un file solo."""
+        if not doc.get("id"):
+            return []
+        kind = "documento-custom" if "custom" in str(doc.get("tipo") or "") else "documento"
+        folder = self.root / (slugify(student) or str(student_id)) / REPORTS_FOLDER
+        saved = await self._save(
+            folder,
+            f"{safe_id(doc['id'])}_",
+            f"{doc.get('titolo') or doc['id']}.pdf",
+            f"/alunno/{student_id}/scrutinio/{kind}/{quote(str(doc['id']), safe='')}",
+            student_id,
+        )
+        return [saved] if saved else []
+
+    async def document_files(self, student_id: int, doc: dict[str, Any]) -> list[str]:
+        """Allegati di un documento di bacheca (circolare).
+
+        Gli allegati sono solo nel dettaglio. Se il documento registra la lettura (lo dice già
+        l'elenco, in `registro_letture`) non si apre nemmeno il dettaglio, a meno che l'utente
+        l'abbia scelto.
+        """
+        if doc.get("id") is None or doc.get("bacheca_id") is None:
+            return []
+        if doc.get("registro_letture") and not self.include_logged:
+            return []
+        try:
+            detail = await self.api.get_board_document(student_id, doc["bacheca_id"], doc["id"])
+        except (NuvolaApiError, NuvolaAuthError) as err:
+            _LOGGER.warning("Dettaglio del documento non letto: %s", err)
+            return []
+        if detail.get("logAbilitato") and not self.include_logged:
+            return []
+        folder = self.root / BOARD_FOLDER
+        files: list[str] = []
+        for item in detail.get("allegati") or []:
+            if not isinstance(item, dict) or not item.get("id"):
+                continue
+            saved = await self._save(
+                folder,
+                f"{safe_id(doc['bacheca_id'])}_{safe_id(doc['id'])}_{safe_id(item['id'])}_",
+                item.get("nome"),
+                f"/alunno/{student_id}/file-preview/{quote(str(item['id']), safe='')}",
                 student_id,
             )
             if saved:
