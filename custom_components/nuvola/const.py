@@ -33,6 +33,7 @@ LESSON_DAYS = 5  # oggi e i 4 giorni precedenti
 
 # Allegati: scaricati solo se l'utente lo sceglie nelle opzioni (spento di default).
 CONF_DOWNLOAD_ATTACHMENTS = "download_attachments"
+CONF_DOWNLOAD_LOGGED = "download_logged_documents"  # documenti che registrano la lettura
 ATTACHMENTS_FOLDER = "nuvola"  # dentro la cartella media di Home Assistant
 ATTACHMENT_KEEP_DAYS = 7  # poi i file si cancellano
 MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024

@@ -71,10 +71,12 @@
           "board_documents": "Notice board documents to show",
           "homework_days": "Days of homework to look ahead",
           "hidden_subjects": "Subjects to hide from lessons (optional)",
-          "download_attachments": "Download attachments of new events"
+          "download_attachments": "Download attachments of new items",
+          "download_logged_documents": "Also download documents that log reads"
         },
         "data_description": {
-          "download_attachments": "Off by default. When a new event appears (class, subject or student notice) its attachments are saved in the Home Assistant media folder (nuvola/) and listed in the `file` attribute of the News event, so they can be attached to notifications or emails. The files contain personal data: they stay on your Home Assistant only and are deleted after 7 days."
+          "download_attachments": "Off by default. When a new event, board document or report card document appears its files are saved in the Home Assistant media folder (nuvola/) and listed in the `file` attribute of the News event, so they can be attached to notifications or emails. The files contain personal data: they stay on your Home Assistant only and are deleted after 7 days.",
+          "download_logged_documents": "Some board documents record who opens them. Without this option they are not opened and stay unread in the app (the news still arrives, without files); with it, downloading them may mark them as read in Nuvola."
         }
       }
     },

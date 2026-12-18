@@ -45,7 +45,7 @@ esiste solo se la scuola usa le bacheche.
 |---|---|
 | 📌 **Bacheca: documenti non letti** | Documenti non ancora aperti (non archiviati), con l'elenco |
 | 📌 **Bacheca: adesioni in scadenza** | Documenti che chiedono un'adesione con scadenza non passata. Nuvola non dice se hai già risposto: è un promemoria |
-| 📌 **Bacheca: documenti** | Totale dei documenti; l'elenco ha titolo, categoria, numero, date, se è letto e l'eventuale adesione |
+| 📌 **Bacheca: documenti** | Totale dei documenti; l'elenco ha titolo, categoria, numero, date, se è letto, se registra la lettura (`registro_letture`) e l'eventuale adesione |
 | 🔔 **Novità bacheche** (evento) | Scatta con `nuovo_documento` quando compare un documento in bacheca; `testo` è il titolo |
 
 I **non letti** e le **adesioni** si contano su **tutti** i documenti della bacheca (si leggono 200
@@ -71,15 +71,29 @@ confrontare stati. Esempio in [`examples/automazioni`](../examples/automazioni).
 
 ## Allegati (facoltativo)
 
-Spento di default. In **Configura**, con **Scarica gli allegati dei nuovi eventi**, quando compare
-un evento nuovo (avviso di classe, della materia o per l'alunno) l'integrazione ne scarica i file e
-li mette nell'attributo `file` dell'evento Novità: un'automazione li può allegare a una notifica o
-a una mail. Si scaricano solo i nuovi eventi, non quelli che c'erano già.
+Spento di default. In **Configura**, con **Scarica gli allegati delle novità**, quando compare
+qualcosa di nuovo l'integrazione ne scarica i file e li mette nell'attributo `file` dell'evento
+che lo annuncia: un'automazione li può allegare a una notifica o a una mail. Si scaricano solo le
+novità, non quello che c'era già.
 
-- I file vanno nella cartella media di Home Assistant, in `nuvola/<figlio>/eventi/`, e si vedono
-  anche dal browser multimediale (**Media** nella barra laterale). Contengono dati personali e
-  restano solo sul tuo Home Assistant.
+| Novità | Evento | Cartella |
+|---|---|---|
+| Evento (avviso di classe, della materia o per l'alunno) | Novità, `nuovo_evento` | `nuvola/<figlio>/eventi/` |
+| Documento di scrutinio (es. la pagella) | Novità, `nuovo_documento_scrutinio` | `nuvola/<figlio>/scrutinio/` |
+| Documento in bacheca (circolare) | Novità bacheche, `nuovo_documento` | `nuvola/bacheca/` |
+
+Alcuni documenti in bacheca registrano chi li apre (`registro_letture: true` nell'evento).
+Questi non si aprono: la novità arriva lo stesso, con `file` vuoto, e il documento resta da
+leggere nell'app. Lo stesso vale se Nuvola non dice se il documento registra la lettura
+(`registro_letture: null`). Per scaricare anche questi c'è l'opzione **Scarica anche i documenti
+che registrano la lettura**, sapendo che in Nuvola potrebbero risultare letti.
+
+- La cartella `nuvola/` è nella cartella media di Home Assistant e si vede anche dal browser
+  multimediale (**Media** nella barra laterale). I file contengono dati personali e restano solo
+  sul tuo Home Assistant.
 - Si cancellano dopo 7 giorni, anche se nel frattempo spegni l'opzione.
+- Al primo aggiornamento dopo un riavvio le novità non mandano eventi, quindi non si scarica
+  niente.
 - I file oltre 25 MB non si scaricano; se un file non scende, la novità arriva lo stesso con
   `file` vuoto.
 
