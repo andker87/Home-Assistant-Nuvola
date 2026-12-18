@@ -179,21 +179,24 @@ class AttachmentDownloader:
     async def document_files(self, student_id: int, doc: dict[str, Any]) -> list[str]:
         """Allegati di un documento di bacheca (circolare).
 
-        Gli allegati sono solo nel dettaglio. Se il documento registra la lettura (lo dice già
-        l'elenco, in `registro_letture`) non si apre nemmeno il dettaglio, a meno che l'utente
-        l'abbia scelto.
+        Gli allegati sono solo nel dettaglio. Se il documento registra la lettura, o l'elenco non
+        lo dice (`registro_letture` vero o None), non si apre nemmeno il dettaglio, a meno che
+        l'utente l'abbia scelto. Se lo dice solo il dettaglio, `registro_letture` diventa vero
+        anche in `doc`, la copia che va sull'evento.
         """
         if doc.get("id") is None or doc.get("bacheca_id") is None:
             return []
-        if doc.get("registro_letture") and not self.include_logged:
+        if doc.get("registro_letture") is not False and not self.include_logged:
             return []
         try:
             detail = await self.api.get_board_document(student_id, doc["bacheca_id"], doc["id"])
         except (NuvolaApiError, NuvolaAuthError) as err:
             _LOGGER.warning("Dettaglio del documento non letto: %s", err)
             return []
-        if detail.get("logAbilitato") and not self.include_logged:
-            return []
+        if detail.get("logAbilitato"):
+            doc["registro_letture"] = True
+            if not self.include_logged:
+                return []
         folder = self.root / BOARD_FOLDER
         files: list[str] = []
         for item in detail.get("allegati") or []:

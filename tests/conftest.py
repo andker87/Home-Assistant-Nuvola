@@ -230,6 +230,7 @@ def _doc(ident, title, day, *, read, adhesion=False, deadline=None, archived=Non
         "adesioneRichiesta": adhesion,
         "dataScadenzaAdesione": f"{deadline}T00:00:00+01:00" if deadline else None,
         "metadata": {"isRead": read},
+        "logAbilitato": False,
     }
 
 

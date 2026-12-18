@@ -306,8 +306,10 @@ def document_entry(item: dict[str, Any], board_name: Any, board_id: int) -> dict
         "letto": meta.get("isRead") if isinstance(meta, dict) else None,
         "adesione_richiesta": bool(item.get("adesioneRichiesta")),
         "scadenza_adesione": _iso(item.get("dataScadenzaAdesione")),
-        # Aprire il documento potrebbe risultare come letto nell'app.
-        "registro_letture": bool(item.get("logAbilitato")),
+        # Aprire il documento potrebbe risultare come letto nell'app. None: Nuvola non lo dice.
+        "registro_letture": (
+            None if item.get("logAbilitato") is None else bool(item["logAbilitato"])
+        ),
     }
 
 
@@ -467,12 +469,13 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         Novità riceve `file` con i percorsi.
 
         Copie, non gli stessi elementi degli elenchi: `file` resta solo sull'evento Novità. Un
-        problema con un file non ferma l'aggiornamento.
+        problema con un file non ferma l'aggiornamento. Al primo aggiornamento dopo l'avvio le
+        novità non arrivano agli eventi, quindi non si scarica niente.
         """
         downloader = self.downloader
         assert downloader is not None
         try:
-            if downloader.enabled:
+            if downloader.enabled and self.data is not None:
                 news["events"] = [
                     {
                         **event,
@@ -811,8 +814,15 @@ class NuvolaFamilyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     documents[i] for i in self.tracker.new("family", "documents", keys)
                 ]
                 await self.tracker.async_save()
-            if self.downloader is not None and self.downloader.enabled and new_documents:
-                new_documents = await self._download_news(new_documents, boards)
+            if self.downloader is not None:
+                # Al primo aggiornamento dopo l'avvio le novità non arrivano agli eventi.
+                if self.downloader.enabled and new_documents and self.data is not None:
+                    new_documents = await self._download_news(new_documents, boards)
+                # La pulizia anche da qui: non dipende dagli aggiornamenti degli alunni.
+                try:
+                    await self.downloader.async_cleanup()
+                except Exception:
+                    _LOGGER.exception("Pulizia degli allegati non riuscita")
 
             return {
                 "boards": [board["nome"] for board in boards.values() if board["nome"]],

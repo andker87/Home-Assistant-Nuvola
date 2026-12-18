@@ -354,7 +354,61 @@ async def test_logged_only_in_detail_is_not_downloaded(
     attributes = await _new_document(hass, entry, freezer, files_api)
 
     assert attributes["file"] == []
+    # la notifica dice che il documento registra la lettura
+    assert attributes["registro_letture"] is True
     files_api.download.assert_not_called()
+
+
+async def test_logged_only_in_detail_is_marked_when_chosen(
+    hass: HomeAssistant, freezer, files_api, media
+):
+    files_api.get_board_document = AsyncMock(
+        return_value={"logAbilitato": True, "allegati": [{"id": 900, "nome": "a.pdf"}]}
+    )
+    entry = await _setup(hass, {**ON, "download_logged_documents": True})
+    attributes = await _new_document(hass, entry, freezer, files_api)
+
+    assert len(attributes["file"]) == 1
+    assert attributes["registro_letture"] is True
+
+
+async def test_unknown_logging_is_not_opened(hass: HomeAssistant, freezer, files_api, media):
+    # l'elenco non dice se il documento registra la lettura: non si apre
+    entry = await _setup(hass, ON)
+    attributes = await _new_document(hass, entry, freezer, files_api, logAbilitato=None)
+
+    assert attributes["registro_letture"] is None
+    assert attributes["file"] == []
+    files_api.get_board_document.assert_not_called()
+
+
+async def test_first_refresh_after_restart_downloads_nothing(hass: HomeAssistant, files_api, media):
+    entry = await _setup(hass, ON)
+    doc = {**board_documents()[0], "id": 31, "oggetto": "Nuova circolare"}
+    files_api.get_board_documents = AsyncMock(
+        side_effect=lambda sid, bid, limit, offset=0: documents_page(
+            sid, bid, limit, offset, documents=[doc, *board_documents()]
+        )
+    )
+    # la circolare compare mentre l'integrazione riparte: la novità non arriva agli eventi,
+    # quindi non si apre e non si scarica niente
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    files_api.get_board_document.assert_not_called()
+    files_api.download.assert_not_called()
+
+
+async def test_family_refresh_cleans_up(hass: HomeAssistant, freezer, files_api, media):
+    # la pulizia parte anche dalla bacheca, non solo dagli aggiornamenti degli alunni
+    entry = await _setup(hass, ON)
+    # i voti non si leggono più: gli aggiornamenti degli alunni si fermano prima della pulizia
+    files_api.get_votes = AsyncMock(side_effect=NuvolaApiError("giù"))
+    freezer.tick(timedelta(hours=1))
+    old = _old(media / "bacheca" / "v.pdf", 10)
+    await _new_document(hass, entry, freezer, files_api)
+
+    assert not old.exists()
 
 
 async def test_logged_document_downloaded_when_chosen(

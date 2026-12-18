@@ -84,13 +84,16 @@ novità, non quello che c'era già.
 
 Alcuni documenti in bacheca registrano chi li apre (`registro_letture: true` nell'evento).
 Questi non si aprono: la novità arriva lo stesso, con `file` vuoto, e il documento resta da
-leggere nell'app. Per scaricare anche questi c'è l'opzione **Scarica anche i documenti che
-registrano la lettura**, sapendo che in Nuvola potrebbero risultare letti.
+leggere nell'app. Lo stesso vale se Nuvola non dice se il documento registra la lettura
+(`registro_letture: null`). Per scaricare anche questi c'è l'opzione **Scarica anche i documenti
+che registrano la lettura**, sapendo che in Nuvola potrebbero risultare letti.
 
 - La cartella `nuvola/` è nella cartella media di Home Assistant e si vede anche dal browser
   multimediale (**Media** nella barra laterale). I file contengono dati personali e restano solo
   sul tuo Home Assistant.
 - Si cancellano dopo 7 giorni, anche se nel frattempo spegni l'opzione.
+- Al primo aggiornamento dopo un riavvio le novità non mandano eventi, quindi non si scarica
+  niente.
 - I file oltre 25 MB non si scaricano; se un file non scende, la novità arriva lo stesso con
   `file` vuoto.
 
