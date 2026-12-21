@@ -399,6 +399,40 @@ async def test_first_refresh_after_restart_downloads_nothing(hass: HomeAssistant
     files_api.download.assert_not_called()
 
 
+async def test_boards_missing_at_start_do_not_make_everything_new(
+    hass: HomeAssistant, freezer, files_api, media
+):
+    # al primo aggiornamento Nuvola non dà le bacheche: niente riferimento vuoto, così al giro
+    # dopo le circolari che c'erano già non risultano nuove
+    boards = files_api.get_boards
+    files_api.get_boards = AsyncMock(side_effect=NuvolaApiError("giù"))
+    entry = await _setup(hass, ON)
+    files_api.get_boards = boards
+    freezer.tick(timedelta(minutes=30))
+    await entry.runtime_data.family.async_refresh()
+    await hass.async_block_till_done()
+
+    assert entry.runtime_data.family.data["news"]["documents"] == []
+    files_api.get_board_document.assert_not_called()
+    files_api.download.assert_not_called()
+
+
+async def test_documents_missing_do_not_make_them_new_later(
+    hass: HomeAssistant, freezer, files_api, media
+):
+    # al primo aggiornamento le bacheche ci sono ma i loro documenti no
+    documents = files_api.get_board_documents
+    files_api.get_board_documents = AsyncMock(side_effect=NuvolaApiError("giù"))
+    entry = await _setup(hass, ON)
+    files_api.get_board_documents = documents
+    freezer.tick(timedelta(minutes=30))
+    await entry.runtime_data.family.async_refresh()
+    await hass.async_block_till_done()
+
+    assert entry.runtime_data.family.data["news"]["documents"] == []
+    files_api.get_board_document.assert_not_called()
+
+
 async def test_family_refresh_cleans_up(hass: HomeAssistant, freezer, files_api, media):
     # la pulizia parte anche dalla bacheca, non solo dagli aggiornamenti degli alunni
     entry = await _setup(hass, ON)

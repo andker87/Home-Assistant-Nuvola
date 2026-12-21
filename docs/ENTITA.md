@@ -82,11 +82,13 @@ novità, non quello che c'era già.
 | Documento di scrutinio (es. la pagella) | Novità, `nuovo_documento_scrutinio` | `nuvola/<figlio>/scrutinio/` |
 | Documento in bacheca (circolare) | Novità bacheche, `nuovo_documento` | `nuvola/bacheca/` |
 
-Alcuni documenti in bacheca registrano chi li apre (`registro_letture: true` nell'evento).
-Questi non si aprono: la novità arriva lo stesso, con `file` vuoto, e il documento resta da
-leggere nell'app. Lo stesso vale se Nuvola non dice se il documento registra la lettura
-(`registro_letture: null`). Per scaricare anche questi c'è l'opzione **Scarica anche i documenti
-che registrano la lettura**, sapendo che in Nuvola potrebbero risultare letti.
+Alcuni documenti in bacheca registrano chi li apre (`registro_letture: true` nell'evento). Se lo
+dice l'elenco dei documenti, questi non si aprono: la novità arriva lo stesso, con `file` vuoto,
+e il documento resta da leggere nell'app. Lo stesso vale se l'elenco non lo dice
+(`registro_letture: null`). Se invece lo dice solo il dettaglio, il dettaglio è già stato letto,
+ma il file non si scarica e l'evento riporta `registro_letture: true`. Per scaricare anche questi
+c'è l'opzione **Scarica anche i documenti che registrano la lettura**, sapendo che in Nuvola
+potrebbero risultare letti.
 
 - La cartella `nuvola/` è nella cartella media di Home Assistant e si vede anche dal browser
   multimediale (**Media** nella barra laterale). I file contengono dati personali e restano solo
