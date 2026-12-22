@@ -14,6 +14,7 @@ from .const import (
     CONF_AUTH,
     CONF_BOARD_DOCUMENTS,
     CONF_DOWNLOAD_ATTACHMENTS,
+    CONF_DOWNLOAD_LOGGED,
     CONF_HIDDEN_SUBJECTS,
     CONF_HOMEWORK_DAYS,
     CONF_PASSWORD,
@@ -109,7 +110,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Allegati solo se l'utente l'ha scelto (spento di default); la pulizia dei file già
         # scaricati continua anche a opzione spenta.
         downloader = AttachmentDownloader(
-            hass, api, enabled=entry.options.get(CONF_DOWNLOAD_ATTACHMENTS, False)
+            hass,
+            api,
+            enabled=bool(entry.options.get(CONF_DOWNLOAD_ATTACHMENTS, False)),
+            include_logged=bool(entry.options.get(CONF_DOWNLOAD_LOGGED, False)),
         )
         for student_id in student_ids:
             coordinator = NuvolaCoordinator(
@@ -128,6 +132,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         student_ids,
         int(entry.options.get(CONF_BOARD_DOCUMENTS, DEFAULT_BOARD_DOCUMENTS)),
         tracker,
+        downloader,
     )
     await family.async_refresh()
 

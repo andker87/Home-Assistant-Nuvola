@@ -71,10 +71,12 @@
           "board_documents": "Documenti di bacheca da mostrare",
           "homework_days": "Giorni di compiti da cercare in avanti",
           "hidden_subjects": "Materie da non mostrare nelle lezioni (facoltativo)",
-          "download_attachments": "Scarica gli allegati dei nuovi eventi"
+          "download_attachments": "Scarica gli allegati delle novità",
+          "download_logged_documents": "Scarica anche i documenti che registrano la lettura"
         },
         "data_description": {
-          "download_attachments": "Spento di default. Quando compare un evento nuovo (avviso di classe, della materia o per l'alunno) ne scarica gli allegati nella cartella media di Home Assistant (nuvola/) e li mette nell'attributo `file` dell'evento Novità, per allegarli a notifiche o mail. I file contengono dati personali: restano solo sul tuo Home Assistant e si cancellano dopo 7 giorni."
+          "download_attachments": "Spento di default. Quando compare un evento, una circolare o un documento di scrutinio nuovo ne scarica i file nella cartella media di Home Assistant (nuvola/) e li mette nell'attributo `file` dell'evento Novità, per allegarli a notifiche o mail. I file contengono dati personali: restano solo sul tuo Home Assistant e si cancellano dopo 7 giorni.",
+          "download_logged_documents": "Alcuni documenti di bacheca registrano chi li apre. Senza questa opzione non si aprono e restano da leggere nell'app (la novità arriva lo stesso, senza file); attivandola, scaricarli potrebbe risultare come letti in Nuvola."
         }
       }
     },

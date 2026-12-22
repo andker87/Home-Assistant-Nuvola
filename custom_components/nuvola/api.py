@@ -25,7 +25,7 @@ APP_HEADERS = {"User-Agent": "okhttp/4.9.2", "Accept": "application/json"}
 # Campi richiesti per i documenti delle bacheche (Nuvola risponde solo a quelli elencati).
 BOARD_DOCUMENT_FIELDS = (
     "id,adesioneRichiesta,dataScadenzaAdesione,metadata{isRead},oggetto,nomeVoceTitolario,"
-    "dataPubblicazione,dataArchiviazione,numeroRegistro,dataNumeroRegistro"
+    "dataPubblicazione,dataArchiviazione,numeroRegistro,dataNumeroRegistro,logAbilitato"
 )
 # Il JWT dura 30 minuti; lo si rinnova con un minuto di anticipo.
 DEFAULT_TOKEN_LIFETIME = 29 * 60
@@ -722,7 +722,7 @@ class NuvolaApi:
             raise NuvolaApiError(f"Errore di rete su {path} ({type(err).__name__}).") from err
 
     async def download(self, path: str, student_id: int) -> tuple[bytes, str | None]:
-        """Scarica un file (per ora gli allegati degli eventi): contenuto e tipo.
+        """Scarica un file (allegato o documento): contenuto e tipo.
 
         Come le altre richieste, mai il contenuto nei messaggi d'errore. I file troppo grandi
         si rifiutano: un allegato di scuola non supera qualche megabyte.
@@ -766,6 +766,17 @@ class NuvolaApi:
             if len(content) > MAX_ATTACHMENT_BYTES:
                 raise NuvolaApiError(f"File troppo grande su {path}.")
         return bytes(content), resp.headers.get("Content-Type")
+
+    async def get_board_document(
+        self, student_id: int, board_id: int, document_id: int
+    ) -> dict[str, Any]:
+        """Dettaglio di un documento di bacheca: qui ci sono gli allegati (l'elenco non li ha)."""
+        payload = await self._request(
+            "GET",
+            f"/bacheche-digitali/{board_id}/documenti/{document_id}",
+            params={"contextAlunno": student_id, "enumSerializationMethod": "object"},
+        )
+        return payload if isinstance(payload, dict) else {}
 
     @staticmethod
     def values(payload: Any) -> list[dict[str, Any]]:

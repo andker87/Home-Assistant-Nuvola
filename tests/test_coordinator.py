@@ -356,6 +356,7 @@ async def test_family_document_fields(hass: HomeAssistant):
         "letto": True,
         "adesione_richiesta": True,
         "scadenza_adesione": "2026-12-10",
+        "registro_letture": False,
     }
 
 
