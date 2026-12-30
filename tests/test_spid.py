@@ -232,3 +232,24 @@ async def test_spid_reauth_refuses_other_account(hass, mock_api, _today):
 async def test_cookie_is_hidden_while_typing(hass: HomeAssistant, mock_api, no_setup):
     result = await _spid_flow(hass)
     assert result["data_schema"].schema["cookie"].config["type"] == "password"
+
+
+async def test_cookie_sent_without_quotes():
+    """Il cookie con / + = va inviato senza virgolette, come fa il browser."""
+    from yarl import URL
+
+    from custom_components.nuvola.api import NuvolaApi
+
+    api = NuvolaApi.__new__(NuvolaApi)
+    api.session = None
+    session = await api._ensure_session()
+    try:
+        session.cookie_jar.update_cookies(
+            {"nuvola": "abc/def+ghi=="}, URL("https://nuvola.madisoft.it")
+        )
+        sent = session.cookie_jar.filter_cookies(
+            URL("https://nuvola.madisoft.it/api-studente/v1/login-from-web")
+        )
+        assert sent["nuvola"].coded_value == "abc/def+ghi=="
+    finally:
+        await session.close()

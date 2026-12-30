@@ -13,7 +13,7 @@ from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
-from aiohttp import ClientResponseError, ClientSession, ClientTimeout
+from aiohttp import ClientResponseError, ClientSession, ClientTimeout, CookieJar
 from yarl import URL
 
 from .const import API_BASE, BASE_URL, MAX_ATTACHMENT_BYTES, REQUEST_TIMEOUT
@@ -80,6 +80,9 @@ class NuvolaApi:
         if self.session is None or self.session.closed:
             self.session = ClientSession(
                 timeout=ClientTimeout(total=REQUEST_TIMEOUT),
+                # Il cookie va inviato com'è, senza virgolette: il browser lo manda
+                # così e Nuvola non riconosce i valori con / + = tra virgolette.
+                cookie_jar=CookieJar(quote_cookie=False),
                 headers={
                     "User-Agent": (
                         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
