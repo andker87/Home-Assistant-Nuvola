@@ -253,3 +253,25 @@ async def test_cookie_sent_without_quotes():
         assert sent["nuvola"].coded_value == "abc/def+ghi=="
     finally:
         await session.close()
+
+
+async def test_without_refresh_token_cookie_is_kept():
+    """Se Nuvola non dà il refresh token, si conserva il cookie di sessione."""
+    from yarl import URL
+
+    from custom_components.nuvola.api import COOKIE_PREFIX, NuvolaApi
+
+    api = NuvolaApi.__new__(NuvolaApi)
+    api.session = None
+    api._refresh_token = None
+    api._on_refresh_token = None
+    api.jwt = None
+    api._jwt_expires_at = 0.0
+    api.account_username = None
+    session = await api._ensure_session()
+    try:
+        session.cookie_jar.update_cookies({"nuvola": "abc123"}, URL("https://nuvola.madisoft.it"))
+        api._store_web_tokens({"token": "a.b.c", "username": "x"})
+        assert api._refresh_token == COOKIE_PREFIX + "abc123"
+    finally:
+        await session.close()

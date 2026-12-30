@@ -32,6 +32,9 @@ DEFAULT_TOKEN_LIFETIME = 29 * 60
 TOKEN_MARGIN = 60
 
 
+COOKIE_PREFIX = "cookie:"
+
+
 class NuvolaAuthError(Exception):
     """Authentication flow failure (not necessarily wrong credentials)."""
 
@@ -374,8 +377,6 @@ class NuvolaApi:
             finally:
                 # Via il cookie dalla memoria: da qui in poi bastano i token.
                 await self.close()
-            if not self._refresh_token:
-                raise NuvolaAuthError("Nuvola non ha restituito un refresh token.")
             self._method = "spid"
 
     async def _login_unlocked(self) -> None:
@@ -434,6 +435,8 @@ class NuvolaApi:
     async def _refresh(self) -> bool:
         """Rinnova il JWT con il refresh token. False se non è possibile."""
         session = await self._ensure_session()
+        if (self._refresh_token or "").startswith(COOKIE_PREFIX):
+            return await self._refresh_with_cookie(session)
         try:
             async with session.post(
                 API_BASE + "/refresh-token",
@@ -465,6 +468,23 @@ class NuvolaApi:
             return False
         return True
 
+    async def _refresh_with_cookie(self, session: ClientSession) -> bool:
+        """Rinnovo quando si conserva il cookie di sessione al posto del refresh token."""
+        cookie = (self._refresh_token or "")[len(COOKIE_PREFIX) :]
+        session.cookie_jar.update_cookies({"nuvola": cookie}, URL(BASE_URL))
+        try:
+            data = await self._exchange_web_session(session)
+        except NuvolaAuthError:
+            self._clear_tokens()
+            return False
+        except Exception as err:
+            raise NuvolaApiError(
+                f"Errore di rete durante il rinnovo ({type(err).__name__})."
+            ) from err
+        fresh = self._session_cookie() or cookie
+        self._set_tokens(self._token(data), COOKIE_PREFIX + fresh)
+        return True
+
     def _set_tokens(self, jwt: str, refresh_token: str | None) -> None:
         changed = bool(refresh_token) and refresh_token != self._refresh_token
         self.jwt = jwt
@@ -475,9 +495,21 @@ class NuvolaApi:
 
     def _store_web_tokens(self, data: Any) -> None:
         refresh = data.get("refreshToken") if isinstance(data, dict) else None
+        if not refresh:
+            # Nuvola non dà il refresh token: si tiene il cookie di sessione, che al
+            # rinnovo viene scambiato di nuovo (e aggiornato se Nuvola lo ruota).
+            cookie = self._session_cookie()
+            if cookie:
+                refresh = COOKIE_PREFIX + cookie
         if isinstance(data, dict) and isinstance(data.get("username"), str):
             self.account_username = data["username"]
         self._set_tokens(self._token(data), refresh)
+
+    def _session_cookie(self) -> str | None:
+        if self.session is None:
+            return None
+        morsel = self.session.cookie_jar.filter_cookies(URL(BASE_URL)).get("nuvola")
+        return morsel.value if morsel else None
 
     def _clear_tokens(self) -> None:
         self.jwt = None
