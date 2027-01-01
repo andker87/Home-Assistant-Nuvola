@@ -156,7 +156,7 @@ Con username e password l'integrazione prova due strade, in automatico:
 Il metodo che funziona viene **ricordato** e usato per primo le volte successive. Nel log trovi
 quale è stato usato: `Accesso a Nuvola riuscito con il login app` oppure `web`.
 
-### 🪪 Accesso con SPID o CIE (in prova)
+### 🪪 Accesso con SPID o CIE
 
 Per le scuole che hanno tolto username e password. L'identità digitale richiede te, quindi il
 primo accesso si fa dal browser e poi si passa a Home Assistant **una sola volta**:
@@ -167,8 +167,9 @@ primo accesso si fa dal browser e poi si passa a Home Assistant **una sola volta
 3. Copia il **valore** del cookie che si chiama `nuvola`.
 4. In Home Assistant aggiungi Nuvola, scegli **Con SPID o CIE** e incolla il valore.
 
-Da lì l'integrazione usa lo stesso rinnovo automatico dell'app di Nuvola: il cookie non viene
-salvato e non serve più. Se un giorno l'accesso scade, Home Assistant mostra l'avviso
+Da lì l'integrazione si rinnova da sola. Nuvola non rilascia un token di rinnovo a questo tipo di
+accesso, quindi Home Assistant conserva il cookie di sessione (nei dati dell'integrazione, come una
+password) e lo usa per rinnovare l'accesso. Se un giorno l'accesso scade, Home Assistant mostra l'avviso
 **Riautenticazione richiesta** e ti chiede un cookie nuovo, senza rimuovere nulla.
 
 > ⚠️ Il cookie vale come una password: non incollarlo in chat, forum o segnalazioni.
@@ -201,7 +202,7 @@ notifiche per un nuovo voto, compito o documento, e l'avviso per gli scioperi.
 <br>
 
 Sì, dalla versione 0.9 (per ora in prova): segui
-[Accesso con SPID o CIE](#-accesso-con-spid-o-cie-in-prova). Se la scuola ti ha dato anche
+[Accesso con SPID o CIE](#-accesso-con-spid-o-cie). Se la scuola ti ha dato anche
 **username e password** per l'app, puoi usare quelli: è il modo più semplice.
 
 </details>
