@@ -64,6 +64,17 @@ async def test_tracker_first_call_is_baseline(hass: HomeAssistant, hass_storage)
     assert tracker.new("s1", "votes", ["c", "a", "b"]) == [0]
 
 
+async def test_tracker_has_baseline(hass: HomeAssistant, hass_storage):
+    tracker = NewsTracker(hass, "abc")
+    await tracker.async_load()
+    assert not tracker.has_baseline("family", "documents")
+
+    # anche un primo confronto vuoto è un riferimento
+    tracker.new("family", "documents", [])
+    assert tracker.has_baseline("family", "documents")
+    assert not tracker.has_baseline("101", "documents")
+
+
 async def test_tracker_counts_duplicates_and_remembers_vanished(hass: HomeAssistant, hass_storage):
     tracker = NewsTracker(hass, "abc")
     await tracker.async_load()
