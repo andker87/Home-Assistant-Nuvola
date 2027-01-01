@@ -79,6 +79,7 @@ novità, non quello che c'era già.
 | Novità | Evento | Cartella |
 |---|---|---|
 | Evento (avviso di classe, della materia o per l'alunno) | Novità, `nuovo_evento` | `nuvola/<figlio>/eventi/` |
+| Compito (schede, esercizi) | Novità, `nuovo_compito` | `nuvola/<figlio>/compiti/` |
 | Documento di scrutinio (es. la pagella) | Novità, `nuovo_documento_scrutinio` | `nuvola/<figlio>/scrutinio/` |
 | Documento in bacheca (circolare) | Novità bacheche, `nuovo_documento` | `nuvola/bacheca/` |
 

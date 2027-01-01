@@ -47,7 +47,7 @@ def _hw(materia: str, testo: list[str], docente: str, allegati: int = 0) -> dict
         "idArgomento": None,
         "dataAssegnazione": "2026-11-28T00:00:00+01:00",
         "dataConsegna": "2026-12-01T00:00:00+01:00",
-        "allegati": [{"nome": f"file{i}.pdf"} for i in range(allegati)],
+        "allegati": [{"id": f"file-{i}", "nome": f"file{i}.pdf"} for i in range(allegati)],
         "classe": "3A",
         "classeId": 7,
     }

@@ -1,10 +1,10 @@
-"""Allegati degli eventi: spenti di default; con l'opzione si scaricano quelli dei nuovi eventi."""
+"""Allegati delle novità: spenti di default; con l'opzione si scaricano solo quelli nuovi."""
 
 from __future__ import annotations
 
 import os
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -24,6 +24,7 @@ from .conftest import (
     board_documents,
     documents_page,
     events_for,
+    homework_range,
     report_documents_for,
 )
 
@@ -485,6 +486,88 @@ async def test_new_report_document_downloaded(hass: HomeAssistant, freezer, file
     [path] = state.attributes["file"]
     assert Path(path).parent == media / "marco_rossi" / "scrutinio"
     files_api.download.assert_awaited_once_with("/alunno/101/scrutinio/documento/1600", 101)
+
+
+async def _new_homework(hass, entry, freezer, files_api, attachments: list) -> dict:
+    """Compare un compito nuovo, con gli allegati indicati."""
+    day = date.fromisoformat(TODAY)
+
+    def with_new(student_id, start, end):
+        items = homework_range(student_id, start, end)
+        if student_id == 101 and start <= day <= end:
+            new = {
+                **homework_range(101, day, day)[0],
+                "materia": "Storia",
+                "dataAssegnazione": f"{TODAY}T00:00:00+01:00",
+                "allegati": attachments,
+            }
+            items = [new, *items]
+        return items
+
+    files_api.get_homework_range = AsyncMock(side_effect=with_new)
+    freezer.tick(timedelta(minutes=30))
+    await entry.runtime_data.coordinators[101].async_refresh()
+    await hass.async_block_till_done()
+    state = hass.states.get(_entity(hass, "event", "101_news"))
+    assert state.attributes["event_type"] == "nuovo_compito"
+    assert state.attributes["materia"] == "Storia"
+    return dict(state.attributes)
+
+
+async def test_new_homework_attachments_downloaded(hass: HomeAssistant, freezer, files_api, media):
+    entry = await _setup(hass, ON)
+    attributes = await _new_homework(
+        hass,
+        entry,
+        freezer,
+        files_api,
+        [{"id": "h-1", "nome": "Scheda Romani.pdf"}, {"id": "h-2", "nome": "Mappa.pdf"}],
+    )
+
+    folder = media / "marco_rossi" / "compiti"
+    assert attributes["file"] == [
+        str(folder / f"{TODAY}_h-1_Scheda_Romani.pdf"),
+        str(folder / f"{TODAY}_h-2_Mappa.pdf"),
+    ]
+    assert attributes["allegati"] == 2
+    # solo la novità: gli allegati dei compiti che c'erano già non si scaricano
+    assert [call.args for call in files_api.download.await_args_list] == [
+        ("/alunno/101/compito/allegato/h-1", 101),
+        ("/alunno/101/compito/allegato/h-2", 101),
+    ]
+    # il percorso resta sull'evento Novità, non negli elenchi
+    data = entry.runtime_data.coordinators[101].data
+    assert all("file" not in item for item in data["homework"])
+
+
+async def test_homework_off_by_default(hass: HomeAssistant, freezer, files_api, media):
+    entry = await _setup(hass)
+    attributes = await _new_homework(
+        hass, entry, freezer, files_api, [{"id": "h-1", "nome": "Scheda.pdf"}]
+    )
+
+    assert "file" not in attributes
+    files_api.download.assert_not_called()
+
+
+async def test_homework_without_attachments(hass: HomeAssistant, freezer, files_api, media):
+    entry = await _setup(hass, ON)
+    attributes = await _new_homework(hass, entry, freezer, files_api, [])
+
+    assert attributes["file"] == []
+    files_api.download.assert_not_called()
+
+
+async def test_homework_download_error_does_not_break_news(
+    hass: HomeAssistant, freezer, files_api, media
+):
+    files_api.download = AsyncMock(side_effect=NuvolaApiError("giù"))
+    entry = await _setup(hass, ON)
+    attributes = await _new_homework(
+        hass, entry, freezer, files_api, [{"id": "h-1", "nome": "Scheda.pdf"}]
+    )
+
+    assert attributes["file"] == []
 
 
 async def test_custom_report_document_endpoint(hass: HomeAssistant, files_api, tmp_path: Path):

@@ -463,10 +463,14 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return news
 
     async def _download_news(
-        self, news: dict[str, list[dict[str, Any]]], attachments: dict[str, list[Any]], name: str
+        self,
+        news: dict[str, list[dict[str, Any]]],
+        attachments: dict[str, list[Any]],
+        homework_attachments: dict[str, list[Any]],
+        name: str,
     ) -> None:
-        """Allegati delle novità appena comparse (eventi e documenti di scrutinio): l'evento
-        Novità riceve `file` con i percorsi.
+        """Allegati delle novità appena comparse (compiti, eventi e documenti di scrutinio):
+        l'evento Novità riceve `file` con i percorsi.
 
         Copie, non gli stessi elementi degli elenchi: `file` resta solo sull'evento Novità. Un
         problema con un file non ferma l'aggiornamento. Al primo aggiornamento dopo l'avvio le
@@ -476,6 +480,18 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         assert downloader is not None
         try:
             if downloader.enabled and self.data is not None:
+                news["homework"] = [
+                    {
+                        **item,
+                        "file": await downloader.homework_files(
+                            self.student_id,
+                            name,
+                            item,
+                            homework_attachments.get(_homework_key(item), []),
+                        ),
+                    }
+                    for item in news["homework"]
+                ]
                 news["events"] = [
                     {
                         **event,
@@ -538,6 +554,9 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     )
 
             homework: list[dict[str, Any]] = []
+            # Allegati dei compiti con il loro identificativo, solo per scaricarli: negli attributi
+            # resta il numero. Due compiti con la stessa chiave li mettono insieme.
+            homework_attachments: dict[str, list[Any]] = {}
             today = dt_util.now().date()
 
             # Una richiesta ogni 16 giorni invece di una per giorno.
@@ -550,7 +569,12 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 for item in items:
                     day = _date(item.get("dataConsegna"))
                     if day is not None:
-                        homework.append(homework_entry(item, day))
+                        entry = homework_entry(item, day)
+                        homework.append(entry)
+                        if isinstance(item.get("allegati"), list):
+                            homework_attachments.setdefault(_homework_key(entry), []).extend(
+                                item["allegati"]
+                            )
             # Nuvola li restituisce senza ordinarli per data.
             homework.sort(key=lambda entry: entry["data"])
 
@@ -663,7 +687,9 @@ class NuvolaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if self.tracker is not None:
                 await self.tracker.async_save()
             if self.downloader is not None:
-                await self._download_news(news, attachments, student_name(student))
+                await self._download_news(
+                    news, attachments, homework_attachments, student_name(student)
+                )
 
             return {
                 "student": student,
