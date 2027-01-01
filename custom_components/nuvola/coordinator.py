@@ -765,8 +765,8 @@ class NuvolaFamilyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             # Le bacheche si scoprono: l'identificativo cambia da scuola a scuola.
             boards: dict[int, dict[str, Any]] = {}
-            # Le novità si cercano solo se si è letto tutto: un elenco a metà farebbe sembrare
-            # nuovi, al giro dopo, i documenti che mancavano.
+            # Il primo confronto si fa solo se si è letto tutto: un riferimento a metà farebbe
+            # sembrare nuovi, al giro dopo, i documenti che mancavano.
             complete = True
             for student_id in self.student_ids:
                 try:
@@ -813,7 +813,11 @@ class NuvolaFamilyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 key=lambda doc: (doc["pubblicato_il"] or "", doc["id"] or 0), reverse=True
             )
             new_documents: list[dict[str, Any]] = []
-            if self.tracker is not None and boards and complete:
+            # Dopo il primo confronto basta quello che si è letto: una bacheca che non risponde
+            # non ferma le novità delle altre.
+            if self.tracker is not None and (
+                (boards and complete) or self.tracker.has_baseline("family", "documents")
+            ):
                 keys = [f"{doc['bacheca_id']}:{doc['id']}" for doc in documents]
                 new_documents = [
                     documents[i] for i in self.tracker.new("family", "documents", keys)

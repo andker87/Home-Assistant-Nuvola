@@ -433,6 +433,50 @@ async def test_documents_missing_do_not_make_them_new_later(
     files_api.get_board_document.assert_not_called()
 
 
+@pytest.mark.parametrize("failing", ["alunno", "bacheca"])
+async def test_partial_failure_does_not_stop_other_boards(
+    hass: HomeAssistant, freezer, files_api, media, failing
+):
+    # due bacheche, una per figlio: dopo il primo confronto la seconda smette di rispondere
+    broken = False
+
+    async def boards(student_id):
+        if broken and failing == "alunno" and student_id == 102:
+            raise NuvolaApiError("giù")
+        return [{"id": 7 if student_id == 101 else 8, "nome": f"Bacheca {student_id}"}]
+
+    async def documents(student_id, board_id, limit, offset=0):
+        if broken and failing == "bacheca" and board_id == 8:
+            raise NuvolaApiError("giù")
+        docs = board_documents()
+        if broken and board_id == 7:
+            docs = [{**docs[0], "id": 31, "oggetto": "Nuova circolare"}, *docs]
+        return documents_page(student_id, board_id, limit, offset, documents=docs)
+
+    files_api.get_boards = AsyncMock(side_effect=boards)
+    files_api.get_board_documents = AsyncMock(side_effect=documents)
+    entry = await _setup(hass, ON)
+    family = entry.runtime_data.family
+
+    broken = True
+    freezer.tick(timedelta(minutes=30))
+    await family.async_refresh()
+    await hass.async_block_till_done()
+
+    state = hass.states.get(_entity(hass, "event", f"{entry.entry_id}_family_news"))
+    assert state.attributes["event_type"] == "nuovo_documento"
+    assert state.attributes["titolo"] == "Nuova circolare"
+    assert len(state.attributes["file"]) == 1
+
+    # quando torna a rispondere, i documenti che c'erano già non risultano nuovi
+    broken = False
+    freezer.tick(timedelta(minutes=30))
+    await family.async_refresh()
+    await hass.async_block_till_done()
+
+    assert family.data["news"]["documents"] == []
+
+
 async def test_family_refresh_cleans_up(hass: HomeAssistant, freezer, files_api, media):
     # la pulizia parte anche dalla bacheca, non solo dagli aggiornamenti degli alunni
     entry = await _setup(hass, ON)

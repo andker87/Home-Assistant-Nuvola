@@ -38,6 +38,10 @@ class NewsTracker:
     async def async_remove(self) -> None:
         await self._store.async_remove()
 
+    def has_baseline(self, scope: str, kind: str) -> bool:
+        """Il primo confronto per questo ambito è già stato fatto."""
+        return f"{scope}:{kind}" in self._seen
+
     def new(
         self, scope: str, kind: str, keys: list[str], prune_before: str | None = None
     ) -> list[int]:
