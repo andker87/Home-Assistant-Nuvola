@@ -140,7 +140,7 @@ avanti (da 14 a 90, predefinito 30) e quanti **documenti di bacheca** mostrare n
 200, predefinito 25; i non letti si contano sempre su tutti).
 
 Sempre in **Configura**, se vuoi, puoi far **scaricare gli allegati delle novità** (eventi,
-circolari, documenti di scrutinio; spento di default): vedi
+compiti, circolari, documenti di scrutinio; spento di default): vedi
 [Allegati](docs/ENTITA.md#allegati-facoltativo).
 
 ### 🔐 Come avviene l'accesso

@@ -1,6 +1,6 @@
 """Allegati delle novità, scaricati solo se l'utente lo sceglie nelle opzioni (spento di default).
 
-Quando compare una novità (evento, documento di bacheca, documento di scrutinio) i suoi file si
+Quando compare una novità (evento, compito, documento di bacheca o di scrutinio) i suoi file si
 scaricano e l'evento "Novità" riceve l'attributo `file` con i percorsi, così un'automazione li può
 allegare a una notifica o a una mail. Nulla di ciò che c'era già prima.
 
@@ -140,26 +140,50 @@ class AttachmentDownloader:
             return None
         return str(target)
 
-    async def event_files(
-        self, student_id: int, student: str, event: dict[str, Any], attachments: list[Any]
+    async def _save_all(
+        self, folder: Path, prefix: str, base: str, attachments: list[Any], student_id: int
     ) -> list[str]:
-        """Allegati di un evento (classe, materia o alunno)."""
-        endpoint = EVENT_ENDPOINTS.get(str(event.get("origine")), "eventi-classe")
-        folder = self.root / (slugify(student) or str(student_id)) / "eventi"
+        """Un elenco di allegati: `base` è l'indirizzo della richiesta, senza l'id del file."""
         files: list[str] = []
         for item in attachments:
             if not isinstance(item, dict) or not item.get("id"):
                 continue
             saved = await self._save(
                 folder,
-                f"{safe_id(event.get('id') or 'evento')}_{safe_id(item['id'])}_",
+                f"{prefix}_{safe_id(item['id'])}_",
                 item.get("nome"),
-                f"/alunno/{student_id}/{endpoint}/allegato/{quote(str(item['id']), safe='')}",
+                f"{base}/{quote(str(item['id']), safe='')}",
                 student_id,
             )
             if saved:
                 files.append(saved)
         return files
+
+    async def event_files(
+        self, student_id: int, student: str, event: dict[str, Any], attachments: list[Any]
+    ) -> list[str]:
+        """Allegati di un evento (classe, materia o alunno)."""
+        endpoint = EVENT_ENDPOINTS.get(str(event.get("origine")), "eventi-classe")
+        return await self._save_all(
+            self.root / (slugify(student) or str(student_id)) / "eventi",
+            safe_id(event.get("id") or "evento"),
+            f"/alunno/{student_id}/{endpoint}/allegato",
+            attachments,
+            student_id,
+        )
+
+    async def homework_files(
+        self, student_id: int, student: str, homework: dict[str, Any], attachments: list[Any]
+    ) -> list[str]:
+        """Allegati di un compito (schede, esercizi). I compiti non hanno un id: nel nome del
+        file c'è la data di consegna."""
+        return await self._save_all(
+            self.root / (slugify(student) or str(student_id)) / "compiti",
+            safe_id(homework.get("data") or "compito"),
+            f"/alunno/{student_id}/compito/allegato",
+            attachments,
+            student_id,
+        )
 
     async def report_files(self, student_id: int, student: str, doc: dict[str, Any]) -> list[str]:
         """Documento di scrutinio (pagella, scheda...): un file solo."""
@@ -197,21 +221,13 @@ class AttachmentDownloader:
             doc["registro_letture"] = True
             if not self.include_logged:
                 return []
-        folder = self.root / BOARD_FOLDER
-        files: list[str] = []
-        for item in detail.get("allegati") or []:
-            if not isinstance(item, dict) or not item.get("id"):
-                continue
-            saved = await self._save(
-                folder,
-                f"{safe_id(doc['bacheca_id'])}_{safe_id(doc['id'])}_{safe_id(item['id'])}_",
-                item.get("nome"),
-                f"/alunno/{student_id}/file-preview/{quote(str(item['id']), safe='')}",
-                student_id,
-            )
-            if saved:
-                files.append(saved)
-        return files
+        return await self._save_all(
+            self.root / BOARD_FOLDER,
+            f"{safe_id(doc['bacheca_id'])}_{safe_id(doc['id'])}",
+            f"/alunno/{student_id}/file-preview",
+            detail.get("allegati") or [],
+            student_id,
+        )
 
     async def async_cleanup(self, force: bool = False) -> None:
         """Toglie i file più vecchi di keep_days giorni, al massimo una volta l'ora."""
